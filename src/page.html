@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>夜樱回廊 · 永夜东京</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #070b15;
+      color: #fff6ef;
+      font:
+        14px "Microsoft YaHei",
+        sans-serif;
+      overflow: hidden;
+      user-select: none;
+    }
+    canvas,
+    #shade {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+    #shade {
+      background:
+        linear-gradient(#03051688, transparent 19%, transparent 74%, #020413ab),
+        radial-gradient(ellipse, transparent 58%, #05051b50);
+      pointer-events: none;
+    }
+    header,
+    footer,
+    nav,
+    article,
+    aside {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    header,
+    footer {
+      position: fixed;
+      left: 4%;
+      right: 4%;
+      justify-content: space-between;
+      text-shadow: 0 2px 9px #000;
+      pointer-events: none;
+    }
+    header {
+      top: 5%;
+    }
+    footer {
+      bottom: 5%;
+      align-items: end;
+    }
+    h1 {
+      font:
+        600 25px SimSun,
+        serif;
+      letter-spacing: 0.18em;
+      margin: 0;
+    }
+    small {
+      font:
+        11px Consolas,
+        monospace;
+      letter-spacing: 0.16em;
+      color: #ffede3;
+    }
+    button {
+      pointer-events: auto;
+      cursor: pointer;
+      color: white;
+      background: #08122250;
+      border: 1px solid #fff5;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+    }
+    button:hover,
+    button[aria-pressed="true"] {
+      background: #a34150b0;
+    }
+    svg {
+      width: 19px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.6;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    #flower {
+      width: 37px;
+      fill: #ff999e;
+      stroke: none;
+    }
+    #name {
+      letter-spacing: 0.15em;
+      font:
+        18px SimSun,
+        serif;
+      margin-right: 18px;
+    }
+    section {
+      width: min(290px, 36vw);
+    }
+    .line {
+      margin-top: 13px;
+      height: 2px;
+      background: #fff4;
+    }
+    #progress {
+      background: #ff959b;
+      height: 100%;
+      width: 0;
+      box-shadow: 0 0 6px salmon;
+    }
+    aside {
+      font-size: 12px;
+      gap: 9px;
+      letter-spacing: 0.08em;
+    }
+    kbd {
+      padding: 4px 8px;
+      border: 1px solid #fff9;
+      border-radius: 5px;
+      font: 14px Consolas;
+      background: #09112266;
+    }
+    #notice {
+      position: fixed;
+      top: 73%;
+      width: 100%;
+      text-align: center;
+      letter-spacing: 0.14em;
+      text-shadow: 0 2px 5px #000;
+      pointer-events: none;
+      transition: opacity 0.5s;
+    }
+    @media (max-width: 660px) {
+      aside span,
+      article small {
+        display: none;
+      }
+      header,
+      footer {
+        left: 5%;
+        right: 5%;
+      }
+      h1 {
+        font-size: 19px;
+      }
+      nav {
+        gap: 6px;
+      }
+      section {
+        width: 42vw;
+      }
+      #name {
+        display: block;
+        font-size: 15px;
+      }
+      #flower {
+        width: 28px;
+      }
+      aside {
+        gap: 5px;
+      }
+      button {
+        width: 34px;
+        height: 34px;
+      }
+    }
+  </style>
+  <canvas id="world"></canvas>
+  <div id="shade"></div>
+  <header>
+    <article>
+      <svg id="flower" viewBox="-20 -20 40 40">
+        <defs>
+          <path
+            id="leaf"
+            d="M0 -2 Q-10 -10 -3 -18 L0 -15 L3 -18 Q10 -10 0 -2"
+          />
+        </defs>
+        <use href="#leaf" />
+        <use href="#leaf" transform="rotate(72)" />
+        <use href="#leaf" transform="rotate(144)" />
+        <use href="#leaf" transform="rotate(216)" />
+        <use href="#leaf" transform="rotate(288)" />
+      </svg>
+      <div>
+        <h1>夜樱回廊</h1>
+        <small>Y O Z A K U R A</small>
+      </div>
+    </article>
+    <nav>
+      <button
+        id="audio"
+        title="环境音"
+        aria-label="环境音"
+        aria-pressed="false"
+      >
+        <svg viewBox="0 0 24 24">
+          <path d="M3 12v1m4-6v11m5-15v18m5-15v12m4-8v4" />
+        </svg></button
+      ><button id="full" title="全屏" aria-label="全屏">
+        <svg viewBox="0 0 24 24">
+          <path d="M3 9V3H9M15 3h6v6M21 15v6h-6M9 21H3v-6" />
+        </svg>
+      </button>
+    </nav>
+  </header>
+  <footer>
+    <section>
+      <b id="name">外围住宅街</b><small id="distance"></small>
+      <div class="line"><div id="progress"></div></div>
+    </section>
+    <aside>
+      <kbd>W</kbd> 前进　<kbd>S</kbd> 后退<span>　·　拖动环顾</span>
+    </aside>
+  </footer>
+  <div id="notice">正在点亮街灯…</div>
+  <script>
+    window.onerror = () =>
+      (document.querySelector("#notice").textContent =
+        "画面启动失败，请用支持 WebGL 2 的浏览器打开并启用硬件加速");
+  </script>
+  <script>
+    /*GAME*/
+  </script>
+</html>
