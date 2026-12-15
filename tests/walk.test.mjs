@@ -31,7 +31,7 @@ test("park gate is open but side rails, sidewalk objects and checkpoint columns 
   assert.ok(stepWalk(0, 19.6, 0, 0, -1, 2, 648, blocks).x < -6);
   assert.ok(stepWalk(0, 18, 0, 0, -1, 2, 648, blocks).x > -4);
   assert.ok(stepWalk(0, 11, 0, 0, -1, 2, 648, blocks).x > -3.3);
-  assert.equal(canStand(3.1, 565, 648, blocks), false);
+  assert.equal(canStand(3.1, 411.8, 648, blocks), false);
 });
 
 test("shrine has two flights of stairs and a continuous route back to the street", () => {

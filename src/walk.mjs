@@ -1,3 +1,4 @@
+import { TRACK, ARM, STAIRS, GATE } from "./access.mjs";
 // Coordinates here are lateral X and distance along the road (-world Z).
 const radius = 0.24;
 export function barrier(group, x, z, width, depth) {
@@ -9,11 +10,20 @@ export function barrier(group, x, z, width, depth) {
   });
 }
 
-export function canStand(x, d, length, blocks) {
+export function canStand(x, d, length, blocks, access) {
   if (d < 0 || d > length) return false;
   const u = Math.abs(x);
+  const gap = Math.abs(d - TRACK);
+  if (gap < ARM + 0.32 && u < 4) {
+    if (u > 3.03 || access?.train?.pass === false) return false;
+  }
+  if (Math.abs(d - GATE) < 1.81 && u > 2.72) return false;
+  if (
+    Math.abs(d - GATE) < 0.71 &&
+    Math.max(1.14, u + 0.33) > 3.16 * (access?.gate?.open ?? 0)
+  )
+    return false;
   if (u <= 2.62) return true;
-  if (Math.abs(d - 565) < 1.91 && u > 2.67) return false;
   if (d >= 359.55 && d <= 414.05 && u > 3.06) return false;
   let inside = u < 3.87;
   for (const { userData } of blocks.values()) {
@@ -29,7 +39,13 @@ export function canStand(x, d, length, blocks) {
     for (const site of userData.sites) {
       if (site.x * x <= 0) continue;
       const offset = Math.abs(d - site.metres);
-      if (site.kind === "shrine") {
+      if (site.kind === "station") {
+        if (
+          (x < 6.52 && Math.abs(d - STAIRS) < 1.105) ||
+          (x >= 6.52 && x < 48.95 && d > 228.58 && d < 233.84)
+        )
+          inside = true;
+      } else if (site.kind === "shrine") {
         // The steps, gravel court, veranda opening and inner hall form a continuous path.
         if (
           (u <= 11.3 && offset < (u < 7.1 ? 1.75 : 1.87)) ||
@@ -53,7 +69,17 @@ export function canStand(x, d, length, blocks) {
   return inside;
 }
 
-export function stepWalk(x, d, yaw, forward, right, dt, length, blocks) {
+export function stepWalk(
+  x,
+  d,
+  yaw,
+  forward,
+  right,
+  dt,
+  length,
+  blocks,
+  access,
+) {
   const magnitude = Math.hypot(forward, right);
   if (!magnitude) return { x, d, travel: 0 };
   // Bound the step to stop even at narrow fences on slow frames.
@@ -64,14 +90,17 @@ export function stepWalk(x, d, yaw, forward, right, dt, length, blocks) {
   const start = x,
     old = d;
   for (let i = 0; i < n; i++) {
-    if (canStand(x + dx, d, length, blocks)) x += dx;
+    if (canStand(x + dx, d, length, blocks, access)) x += dx;
     const next = Math.min(length, Math.max(0, d + dd));
-    if (canStand(x, next, length, blocks)) d = next;
+    if (canStand(x, next, length, blocks, access)) d = next;
   }
   return { x, d, travel: Math.hypot(x - start, d - old) };
 }
 
 export function walkHeight(x, d) {
+  if (x > 3.6 && d >= 228 && d < 234.3)
+    return 0.056 + 0.726 * Math.min(1, Math.max(0, (x - 4.15) / 2.08));
+  if (Math.abs(d - TRACK) < 2.28 && Math.abs(x) < 3.25) return 0.102;
   const u = -x;
   if (u > 4 && Math.abs(d - 52) < 4.12) {
     const ramp = (start, run) => Math.min(1, Math.max(0, (u - start) / run));

@@ -14,7 +14,7 @@ export function interiors({
   texture,
   loadSheet,
   tileGeometry,
-  atlas,
+  glass,
   grain,
   breeze,
   leafMat,
@@ -26,25 +26,6 @@ export function interiors({
     tileGeometry(new T.PlaneGeometry(), i, 3, 3),
   );
   const pane = new T.PlaneGeometry();
-  const glass = new T.ShaderMaterial({
-    transparent: true,
-    depthWrite: false,
-    side: T.DoubleSide,
-    uniforms: { street: { value: atlas }, grain: { value: grain } },
-    vertexShader: `varying vec3 wp;
- void main(){vec4 p=modelMatrix*instanceMatrix*vec4(position,1.);wp=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}`,
-    fragmentShader: `varying vec3 wp; uniform sampler2D street,grain;
- void main(){
- vec3 v=normalize(cameraPosition-wp);float incidence=abs(v.x);
- vec2 projected=vec2(wp.z+v.z*5.,wp.y-v.y*2.);
- vec2 st=vec2(.509,.754)+fract(projected*vec2(.089,.27)) * vec2(.48,.23);
- vec3 glint=texture2D(street,st).rgb;
- float dirt=texture2D(grain,wp.zy*vec2(.19,.022)).x;
- float f=pow(1.-incidence,2.);
- gl_FragColor=vec4(vec3(.039,.074,.105)+glint*.4+vec3(.07,.084,.115)*f,.065+.29*f+.054*dirt);
- #include <colorspace_fragment>
- }`,
-  });
   const porcelain = new T.LatheGeometry(
     [
       [0.054, 0],

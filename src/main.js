@@ -1,3 +1,15 @@
+import { glassworks } from "./glass.js";
+import { institutions } from "./authority.js";
+import { makeCitadel, moat } from "./citadel.js";
+import {
+  TRACK,
+  STAIRS,
+  GATE,
+  nextTrain,
+  railFrame,
+  bridgeLock,
+} from "./access.mjs";
+import { railway } from "./railway.js";
 import { homesBuilder } from "./homes.js";
 import { interiors } from "./interiors.js";
 import { makeShrine } from "./shrine.js";
@@ -112,7 +124,7 @@ const stars = new T.Points(
   }),
 );
 scene.add(stars);
-const road = new Reflector(new T.PlaneGeometry(70, 2940), {
+const road = new Reflector(new T.PlaneGeometry(820, 2940), {
   textureWidth: 768,
   textureHeight: 432,
   multisample: 0,
@@ -125,27 +137,35 @@ const shader = road.material;
 shader.uniforms.grain = { value: grain };
 shader.uniforms.nova = nova;
 shader.uniforms.clockTime = { value: 0 };
+shader.uniforms.moat = {
+  value: new T.Vector3(moat.centre, moat.inner, moat.outer),
+};
 shader.vertexShader = shader.vertexShader
   .replace("varying vec4 vUv;", "varying vec4 vUv; varying vec2 ground;")
   .replace("vUv =", "ground=position.xy; vUv =");
 shader.fragmentShader = `uniform sampler2D tDiffuse,grain;
-uniform float nova, clockTime;
+uniform float nova, clockTime; uniform vec3 moat;
 varying vec4 vUv;varying vec2 ground;
 void main(){
 vec2 p=ground;
-// This stretch is a canal. Sample the same reflected view as the asphalt, using long ripples.
+// A concentric water mask leaves one causeway across the near bank.
 float metres=1310.+p.y;
-if((abs(p.x)>3.58 && metres>359.8 && metres<413.8 && abs(p.x)<26.) || (metres>649.24 && abs(p.x)<13.9)){
- vec2 v=p*vec2(.36,.046);
+float radius=length(vec2(p.x,metres-moat.x));
+if(((abs(p.x)>3.51||metres>moat.x) && radius>moat.y && radius<moat.z) || (metres>649.24 && abs(p.x)<13.9)){
+ vec2 v=p*vec2(.19,.22);
  float t=clockTime*.038;
  vec2 chop=(texture2D(grain,v*.089+vec2(t,t*.1)).rg-.5)*.036;
  chop+=(texture2D(grain,v*.031-vec2(t*.3,t*.05)).gr-.5)*.056;
  vec2 tex=vUv.xy/vUv.w;
- if (metres>649.)chop*=.56;
+ chop*=metres>649.?.56:.72;
+ vec2 eye=cameraPosition.xz-vec2(p.x,-metres);
+ float incidence=clamp(length(eye)/22.,0.,1.);
+
+ chop*=mix(.55,1.,1.-incidence);
  vec3 r=texture2D(tDiffuse,tex+chop*vec2(.31,1.47)).rgb;
- float wave=sin(8.7*p.x+1.34*clockTime+2.2*sin(.6*p.y+t)+chop.x*52.);
+ float wave=sin(3.7*p.x+1.34*clockTime+3.2*sin(1.6*p.y+t)+chop.x*91.);
  float foam=pow(max(wave,0.),6.)*(.5+chop.y*9.)*(1.-smoothstep(8.,36.,vUv.w));
- gl_FragColor=vec4(vec3(.01,.027,.056)+r*(.48+chop.y*2.)+foam*vec3(.046,.069,.087),1.);
+ gl_FragColor=vec4(vec3(.006,.021,.042)+r*(.31+.35*incidence+chop.y*2.)+foam*vec3(.046,.069,.087),1.);
  #include <colorspace_fragment>
  return;
 }
@@ -235,6 +255,11 @@ const cube = new T.BoxGeometry(),
 const batches = new Map(),
   tmp = new T.Object3D();
 function part(geo, x, y, z, w, h, d, color, mat = solid, rotation) {
+  if (
+    PREVIEW &&
+    (!Number.isFinite(x + y + z + w + h + d) || Math.max(w, h, d) > 1300)
+  )
+    throw Error("Invalid geometry transform: " + [x, y, z, w, h, d]);
   const key = [
     geo.id,
     mat.id,
@@ -344,11 +369,6 @@ const details = new T.TextureLoader().load(detailsUrl);
 details.colorSpace = T.SRGBColorSpace;
 details.anisotropy = 8;
 const panelMat = new T.MeshBasicMaterial({ map: details });
-import surfaceUrl from "./surface.png";
-const metalMap = new T.TextureLoader().load(surfaceUrl);
-metalMap.colorSpace = T.SRGBColorSpace;
-metalMap.anisotropy = 8;
-const cladding = new T.MeshBasicMaterial({ map: metalMap });
 const detailTiles = new Map();
 function detail(x, y, z, w, h, angle, u, v, du, dv, material = panelMat) {
   const key = [u, v, du, dv].join("/");
@@ -362,10 +382,6 @@ function detail(x, y, z, w, h, angle, u, v, du, dv, material = panelMat) {
   }
   part(geo, x, y, z, w, h, 1, 0xffffff, material, [0, angle, 0]);
 }
-import frontageUrl from "./frontage.png";
-const atlas = new T.TextureLoader().load(frontageUrl);
-atlas.colorSpace = T.SRGBColorSpace;
-atlas.anisotropy = 8;
 
 import wallsUrl from "./buildings.png";
 import localUrl from "./machiya.png";
@@ -403,18 +419,7 @@ function panel(tile, x, y, z, w, h, rotation, tint = 0xffffff) {
         : [grounds, tile - 27, 2, 2];
   if (!tileCache.has(tile))
     tileCache.set(tile, tileGeometry(new T.PlaneGeometry(), i, c, r));
-  part(
-    tileCache.get(tile),
-    x,
-    y,
-    z,
-    w,
-    h,
-    1,
-    tint,
-    root === skyline ? farGlass : mat,
-    rotation,
-  );
+  part(tileCache.get(tile), x, y, z, w, h, 1, tint, mat, rotation);
 }
 function paving(tile, x, z, w, d, y) {
   const cols = Math.ceil(w / 3.1),
@@ -504,16 +509,9 @@ function stoneWall(s, x, z, len, height) {
   box(s * x, height, z, 0.29, 0.1, len + 0.08, 0x767676);
 }
 function rearLot(s, z, i) {
-  const town = i < 40,
-    park = i >= 56,
-    water = i >= 34 && i <= 38;
-  const start = park
-    ? Math.max(47, 32 + (i - 56) * 0.66)
-    : water
-      ? 30
-      : town
-        ? 16.5
-        : 20;
+  const town = i < 33,
+    park = i >= 56;
+  const start = park ? Math.max(47, 32 + (i - 56) * 0.66) : town ? 16.5 : 20;
   const angle = [0, (-s * pi) / 2, 0];
   for (let j = 0; j < 2; j++) {
     const x = start + j * 15 + rand() * 2.2,
@@ -610,7 +608,7 @@ function rearLot(s, z, i) {
           const px = s * (start - 0.23);
           part(cyl, px, 3.8, pt - 3, 0.16, 7.6, 0.16, steel);
           box(px, 7.03, pt - 3, 1.62, 0.11, 0.1, ink);
-          if ((i < 32 || i >= 39) && i < 40)
+          if (i < 31 && i !== 20)
             for (let a of [-0.57, 0, 0.57]) {
               part(cyl, px + a, 7.149, pt - 3, 0.094, 0.22, 0.094, 0x838688);
               wire(
@@ -622,32 +620,36 @@ function rearLot(s, z, i) {
         }
       }
     } else {
-      const style = pick([4, 5, 7, 8]);
-      const levels = Math.ceil(height / 11);
-      for (let k = 0; k < levels; k++) {
-        const y = ((k + 0.5) * height) / levels;
-        panel(style, s * x, y, pt, w, height / levels, angle, 0xa7aace);
-        for (let side of [-1, 1])
-          panel(
-            style,
-            s * (x + 3.4),
-            y,
-            pt + side * (w * 0.5 + 0.02),
-            6.78,
-            height / levels,
-            [0, side > 0 ? 0 : pi, 0],
-            0x98a6bd,
-          );
-      }
+      glass.wall(s * (x - 0.018), height * 0.5, pt, w, height, (-s * pi) / 2);
+      for (const side of [-1, 1])
+        glass.wall(
+          s * (x + 3.4),
+          height * 0.5,
+          pt + side * (w * 0.5 + 0.03),
+          6.797,
+          height,
+          side > 0 ? 0 : pi,
+        );
+      box(s * (x + 3.4), height + 0.08, pt, 7.012, 0.288, w + 0.188, ink);
+      for (let k of [-1, 1])
+        box(
+          s * (x - 0.07),
+          height / 2,
+          pt + k * (w * 0.5),
+          0.174,
+          height,
+          0.18,
+          steel,
+        );
     }
   }
-  if (town && !park && !water) {
+  if (town) {
     for (let k = 0; k < 3; k++) {
       const x = 39 + k * 8,
         h = 5 + rand() * 6;
       box(s * x, h * 0.5, z + k * 1.7, 7, h, 11, 0x242a3a);
       panel(
-        pick([0, 1, 2, 4]),
+        pick([0, 1, 2]),
         s * (x - 3.51),
         h * 0.5,
         z + k * 1.7,
@@ -1079,38 +1081,6 @@ function shade(x, z, w, h, y = 0.046) {
   part(shadeQuad, x, y, z, w, h, 1, 0xffffff, shadow, [-pi / 2, 0, 0]);
 }
 const cap = new T.CylinderGeometry(0.1, 0.68, 0.39, 4);
-function crossing(z) {
-  for (let s of [-1, 1]) {
-    let x = s * 3.56;
-    barrier(root, x, z, 0.22, 0.22);
-    part(cyl, x, 2.2, z, 0.122, 4.4, 0.122, 0xf4b12e);
-    for (let j = 0; j < 14; j++)
-      part(cyl, x, 0.25 + 0.29 * j, z, 0.13, 0.146, 0.13, ink);
-    for (let a of [-1, 1]) {
-      box(x, 3.96, z, 1.85, 0.19, 0.14, 0xffbf32, solid, [0, 0, a * 0.73]);
-      part(cyl, x + a * 0.32, 3, z, 0.56, 0.24, 0.56, ink, solid, [
-        pi / 2,
-        0,
-        0,
-      ]);
-      part(
-        cyl,
-        x + a * 0.32,
-        3,
-        z + 0.14,
-        0.34,
-        0.04,
-        0.34,
-        a === s ? rose : 0x552727,
-        lit,
-        [pi / 2, 0, 0],
-      );
-    }
-    glow(x + s * 0.32, 3, z + 0.22, rose, 1.5);
-  }
-  for (let i of [-1, 1])
-    box(0, 0.023, z - 3 + i * 0.65, 24, 0.046, 0.124, steel);
-}
 function river(z) {
   for (let s of [-1, 1]) {
     for (let j = 0; j < 9; j++)
@@ -1119,8 +1089,6 @@ function river(z) {
       box(s * 3.45, 0.46 + j * 0.35, z, 0.16, 0.11, 10.8, 0xb23f30);
     box(s * 3.45, 1.31, z, 0.32, 0.15, 10.8, 0x342322);
     lantern(s * 3.45, 1.65, z);
-    box(s * 26.22, 0.21, z, 0.55, 0.53, 10.8, 0x4a515c);
-    box(s * 28.5, 0.092, z, 4.24, 0.21, 10.8, 0x474355);
     for (let j of [-3.82, 0, 3.82]) {
       const x = s * 3.45,
         p = z + j;
@@ -1251,17 +1219,8 @@ function plaza(s, z, i) {
     for (let layer = 0; layer < layers; layer++) {
       const r = radius - 0.17 * layer,
         cy = (layer + 0.5) * rise;
-      const glass = new T.CylinderGeometry(r - 0.17, r, rise, 64, 1, true);
-      const uv = glass.attributes.uv;
-      for (let j = 0; j < uv.count; j++) {
-        // Sample lit offices along the curved wall.
-        uv.setXY(
-          j,
-          0.506 + (layer % 3 === 0 ? 0.485 : 0.229) * uv.getX(j),
-          0.006 + 0.485 * uv.getY(j),
-        );
-      }
-      const m = new T.Mesh(glass, layer % 3 === 0 ? cladding : panelMat);
+      const skin = new T.CylinderGeometry(r - 0.17, r, rise, 64, 1, true);
+      const m = new T.Mesh(skin, glass.round);
       m.position.set(cx, cy, z);
       root.add(m);
       part(cyl, cx, cy - rise * 0.5, z, 2 * r + 0.5, 0.47, 2 * r + 0.5, ink);
@@ -1315,16 +1274,13 @@ function business(i, s) {
           17: "fruit",
           19: "books",
           21: "bento",
-          22: "bakery",
+          20: "bakery",
           24: "senbei",
           26: "coffee",
           28: "soba",
           29: "books",
           30: "tea",
           31: "tavern",
-          33: "flowers",
-          40: "coffee",
-          45: "senbei",
         }
       : {
           2: "bakery",
@@ -1333,13 +1289,14 @@ function business(i, s) {
           12: "tea",
           16: "coffee",
           18: "soba",
+          23: "tea",
+          25: "books",
+          27: "flowers",
           28: "fruit",
           29: "flowers",
           30: "tavern",
           31: "senbei",
           32: "ramen",
-          33: "bakery",
-          42: "books",
         }
   )[i];
 }
@@ -2200,8 +2157,9 @@ function wire(a, b, sag) {
     prev = next;
   }
 }
+const poleZ = (i) => (i === 10 ? -224.25 : -15.63 - i * 21.6);
 function pole(i) {
-  const z = -15.63 - i * 21.6,
+  const z = poleZ(i),
     s = i % 2 ? -1 : 1,
     x = s * 3.23;
   barrier(root, x, z, 0.32, 0.32);
@@ -2223,15 +2181,16 @@ function pole(i) {
     part(cyl, x + s * 0.32, 7.32, z, 0.52, 0.89, 0.52, steel);
     for (let j = -2; j <= 2; j++) {
       box(x + j * 0.57, 8.29, z, 0.084, 0.27, 0.084, 0x948282);
-      wire(
-        [x + j * 0.57, 8.38, z],
-        [x + j * 0.57, 8.38, z - 43.2],
-        1.43 + j * 0.21,
-      );
-      if (j >= 0)
+      if (i < 15)
+        wire(
+          [x + j * 0.57, 8.38, z],
+          [x + j * 0.57, 8.38, poleZ(i + 2)],
+          1.43 + j * 0.21,
+        );
+      if (i < 16 && j >= 0)
         wire(
           [x + j * 0.28, 6.65, z],
-          [-x + j * 0.28, 6.65, z - 21.6],
+          [-x + j * 0.28, 6.65, poleZ(i + 1)],
           1.12 + j * 0.15,
         );
     }
@@ -2283,11 +2242,11 @@ const districts = [
   "月见坂",
   "夕凪小站",
   "琥珀商店街",
-  "星汐旧町",
-  "云庭高架",
-  "星港大道",
-  "天穹塔区",
-  "核心区",
+  "星汐环河",
+  "核心区 · 议政厅",
+  "核心区 · 军工廊",
+  "核心区 · 中枢",
+  "核心区 · 天穹广场",
 ];
 // Cutout clusters are layered around the tips of individual branches.
 const spray = new T.PlaneGeometry(1, 1);
@@ -2627,177 +2586,92 @@ const railPanels = Array.from({ length: 4 }, (_, i) =>
 function railFace(i, x, y, z, w, h, s = 1, tint = 0xffffff) {
   part(railPanels[i], x, y, z, w, h, 1, tint, trainSkin, [0, (-s * pi) / 2, 0]);
 }
-function station(s, z) {
-  const stop = Math.round(-z / 10.8);
-  const X = (x) => s * x;
-  barrier(root, X(3.83), z, 0.52, 2.17);
-  box(X(6.7), 0.25, z, 5.33, 0.5, 10.796, steel);
-  paving(29, X(6.7), z, 5.33, 10.8, 0.507);
-  railFace(3, X(4.027), 0.273, z, 10.78, 0.45, s, 0x738193);
-  for (let j = 0; j < 2; j++) {
-    box(
-      X(3.7 + j * 0.18),
-      0.085 + j * 0.077,
-      z,
-      0.25,
-      0.15 + j * 0.16,
-      2.18,
-      0x8d8a80,
-    );
-    box(X(3.59 + j * 0.18), 0.168 + j * 0.157, z, 0.04, 0.024, 2.15, 0xcdc1ac);
-  }
-  box(X(4.42), 0.502, z, 0.27, 0.032, 10.792, 0xc59a43);
-  for (let j = 0; j < 4; j++)
-    box(X(4.318 + 0.068 * j), 0.516, z, 0.03, 0.019, 10.779, 0xf4c55f);
-  for (let j = 0; j < 25; j++)
-    box(X(4.42), 0.52, z + (j - 12) * 0.432, 0.284, 0.019, 0.018, 0x594936);
-  box(X(6.42), 3.54, z, 5.71, 0.17, 10.785, 0x3c4454, solid, [0, 0, s * 0.04]);
-  railFace(3, X(3.54), 3.43, z, 10.788, 0.336, s, 0xb2bed2);
-  for (let u of [3.56, 6.23, 8.93])
-    box(X(u), 3.46 + (u - 6.4) * 0.04, z, 0.155, 0.222, 10.788, 0x536272);
-  for (let j = -6; j <= 6; j++)
-    box(X(6.42), 3.37, z + j * 0.827, 5.58, 0.095, 0.094, 0x44505e, solid, [
-      0,
-      0,
-      s * 0.04,
-    ]);
-  for (let a of [-4.33, 0, 4.33]) {
-    const p = z + a;
-    box(X(5.36), 1.94, p, 0.17, 2.9, 0.193, 0x43535c);
-    box(X(5.36), 0.62, p, 0.282, 0.26, 0.3, 0x8b8b92);
-    shade(X(5.36), p, 1.19, 1.15, 0.517);
-    for (let dir of [-1, 1]) {
-      beam(
-        [X(5.36), 2.54, p],
-        [X(5.36 + dir * 1.21), 3.315, p],
-        0.106,
-        0x4a555d,
-      );
-      beam(
-        [X(5.36), 2.71, p],
-        [X(5.36), 3.289, p + dir * 0.84],
-        0.084,
-        0x4a555d,
-      );
-    }
-    box(X(6.43), 3.24, p, 0.29, 0.105, 1.79, 0x56637a);
-    for (let off of [-0.06, 0.06])
-      tube(
-        [X(6.43 + off), 3.18, p - 0.85],
-        [X(6.43 + off), 3.18, p + 0.85],
-        0.045,
-        0xc1eeff,
-        lit,
-      );
-  }
-  for (let a of [-2.64, 2.64]) {
-    const p = z + a;
-    for (let j = 0; j < 5; j++)
-      box(X(6.09 + j * 0.105), 0.951, p, 0.089, 0.053, 2.42, 0x9b5632);
-    for (let j = 0; j < 4; j++)
-      box(
-        X(6.587 + j * 0.016),
-        1.086 + j * 0.097,
-        p,
-        0.06,
-        0.08,
-        2.42,
-        0x9b5632,
-      );
-    for (let side of [-1, 1]) {
-      const v = p + 0.912 * side;
-      bent(
-        [
-          [X(6.125), 0.51, v],
-          [X(6.125), 0.87, v],
-          [X(6.51), 0.88, v],
-          [X(6.606), 0.51, v],
-        ],
-        0.072,
-        0x242830,
-      );
-      tube([X(6.53), 0.77, v], [X(6.67), 1.4, v], 0.056, steel);
-    }
-    shade(X(6.35), p, 2.04, 4.18, 0.513);
-  }
-  if (stop === 21 || stop === 26) {
-    box(X(8.12), 1.92, z, 1.9, 2.85, 10.45, wood);
-    railFace(2, X(7.16), 1.912, z, 10.42, 2.84, s);
-    for (let a of [-5.19, -1.85, 1.48, 5.19])
-      box(X(7.096), 1.91, z + a, 0.146, 2.85, 0.152, wood);
-  }
-  if (stop % 3 === 1) {
-    for (let v of [-0.86, 0.86])
-      tube([X(4.04), 2.85, z + v], [X(4.04), 3.41, z + v], 0.028, ink);
-    box(X(4.04), 2.61, z, 0.112, 0.555, 2.27, ink);
-    sign(
-      X(3.974),
-      2.61,
-      z,
-      "←　夕凪駅　→",
-      "#bed7cc",
-      "#105748",
-      2.22,
-      0.51,
-      (-s * pi) / 2,
-    );
-  }
-  for (let a of [0, 1.3]) box(X(10.4 + a), 0.191, z, 0.14, 0.17, 10.8, steel);
-  for (let i = -8; i < 9; i++)
-    box(X(11), 0.075, z + i * 0.637, 2.4, 0.111, 0.23, wood);
-  lamp(X(6.38), 3.05, z, 0xacdfff, 2.3, 8);
-}
+const glass = glassworks({ nova, grain, part });
+const halls = institutions({
+  box,
+  part,
+  beam,
+  roundBase,
+  ball,
+  solid,
+  lit,
+  polished,
+  glow,
+  texture,
+  glass,
+  breeze,
+});
 function city(s, z, t) {
   let h = 7 + Math.floor((rand() * 0.9 + 0.23) * t * 21) * 3,
-    x = 5.3 + rand() * 2.3;
+    x = 5.67 + rand() * 2.37 + (z > -427 ? 3.74 : 0);
+  const index = Math.round(-z / 10.8);
+  if (index === 39) h = s > 0 ? 19 : 28;
   barrier(root, s * (x - 0.53), z, 1.54, 10.75);
   let wall = pick([0x414354, 0x393d53, 0x46526a, 0x6f7580]);
   box(s * (x + 5), (h + 3.18) * 0.5, z, 10, h - 3.18, 10.36, wall);
   box(s * (x + 7.55), 1.59, z, 4.9, 3.18, 10.36, wall);
   for (let dir of [-1, 1])
     box(s * (x + 2.09), 1.58, z + dir * 4.951, 6.57, 3.16, 0.38, wall);
-  const color = pick([ice, 0x8399ff, rose, 0x9eefff]);
-  const floors = Math.ceil((h - 3.18) / 11),
-    story = (h - 3.18) / floors;
-  const glazed = t < 0.64 || rand() < 0.62;
-  const architecture = pick(t < 0.5 ? [4, 5, 3, 6] : [5, 7, 8, 4]);
+  const theme = halls(s, x - 1.23, z, index);
+  const color = [0xf6cb8a, 0xa5cfea, 0x85d7e5, 0xff8345, 0x74cebb][theme];
+  const base = 3.18,
+    height = h - base;
+  glass.record(s, s * (x - 0.604), z, h);
+  glass.wall(
+    s * (x - 0.604),
+    base + height / 2,
+    z,
+    10.017,
+    height,
+    (-s * pi) / 2,
+  );
+  for (let a of [-1, 1]) {
+    glass.wall(
+      s * (x + 4.701),
+      base + height / 2,
+      z + 5.206 * a,
+      10.62,
+      height,
+      a === 1 ? 0 : pi,
+    );
+    for (let j = 0; j <= 7; j++)
+      box(
+        s * (x - 0.56 + j * 1.496),
+        base + height / 2,
+        z + a * 5.251,
+        0.084,
+        height,
+        0.171,
+        j % 4 === 0 ? steel : ink,
+        polished,
+      );
+  }
+  const floors = Math.ceil(height / (theme === 0 ? 6.4 : 10.33)),
+    story = height / floors;
   for (let k = 0; k < floors; k++) {
     const mid = 3.18 + story * (k + 0.5);
-    const u = 0.506;
-    if (architecture !== 3)
-      panel(architecture, s * (x - 0.604), mid, z, 9.98, story, [
-        0,
-        (-s * pi) / 2,
-        0,
-      ]);
-    for (let side of [-1, 1])
-      detail(
-        s * (x + 5),
-        mid,
-        z + side * 5.2,
-        10,
-        story,
-        side === 1 ? 0 : pi,
-        u,
-        0.005,
-        0.488,
-        0.49,
-        glazed ? panelMat : cladding,
+    for (let a of [-1, 1]) {
+      box(
+        s * (x + 4.684),
+        mid - story * 0.5,
+        z + a * 5.209,
+        10.639,
+        0.132,
+        0.165,
+        ink,
       );
-    if (architecture === 3)
-      detail(
-        s * (x - 0.6),
-        mid,
-        z,
-        9.95,
-        story,
-        (-s * pi) / 2,
-        glazed ? 0.504 : u,
-        0.005,
-        0.49,
-        0.486,
-        glazed ? panelMat : cladding,
-      );
+      if (k % 3 === 0)
+        box(
+          s * (x + 4.684),
+          mid - story * 0.5 + 0.09,
+          z + a * 5.3,
+          10.639,
+          0.028,
+          0.065,
+          color,
+          lit,
+        );
+    }
     box(s * (x - 0.52), mid - story * 0.5, z, 1.26, 0.3, 10.46, steel);
     if (t > 0.36) {
       for (let side of [-1, 1]) {
@@ -2836,19 +2710,6 @@ function city(s, z, t) {
       0.067,
       0x293242,
     );
-  const building = Math.round(-z / 10.8);
-  room(
-    s,
-    x - 1.23,
-    0.16,
-    z,
-    9.57,
-    3.02,
-    ["lounge", "books", "flowers", "coffee", "bakery", "tea", "lounge"][
-      (building + (s < 0 ? 3 : 0)) % 7
-    ],
-    building,
-  );
   // Deep shop thresholds cover the gap beneath the inset ground-floor glazing.
   for (let j = 0; j < 10; j++) {
     const p = z + (j - 4.5) * 0.966;
@@ -2877,7 +2738,10 @@ function city(s, z, t) {
   box(s * (x - 0.71), 3.36, z, 2.34, 0.28, 9.64, ink);
   box(s * (x - 1.89), 3.36, z, 0.076, 0.042, 9.61, color, lit);
   lamp(s * (x - 1.89), 3.14, z, color, 4, 17);
-  return x - 1.23;
+  return {
+    front: x - 1.23,
+    kind: ["administration", "archive", "command", "industry", "data"][theme],
+  };
 }
 function buildBlock(n) {
   seed = 1459 + n * 729;
@@ -2891,24 +2755,42 @@ function buildBlock(n) {
       t = T.MathUtils.clamp((i - 31) / 24, 0, 1);
     for (let s of [-1, 1]) {
       const p = z + (s > 0 ? -2.6 : 0);
-      if (!(s < 0 && i >= 4 && i <= 6) && i <= 72) rearLot(s, p, i);
+
       const mark = (kind, x, width = 9.66, center = p) => {
         if (i >= 0 && -center <= length + width / 2)
           root.userData.sites.push(site(i, s, kind, s * x, center, width));
       };
+      if (i === 22 || (i === 21 && s === 1)) {
+        if (i === 21) mark("station", 4.15, 2.715, -STAIRS);
+        if (i === 22 && s === -1) {
+          rail.build(root);
+          mark("crossing", 3.48, 7.14, -TRACK);
+        }
+        continue;
+      }
+      if (
+        !(s < 0 && i >= 4 && i <= 6) &&
+        i <= 72 &&
+        (i < 33 || i > 39) &&
+        i !== 23
+      )
+        rearLot(s, p, i);
       if (i >= 56) {
         plaza(s, z, i);
         mark("plaza", 4.95, 10.8, z);
         continue;
       }
+      if (i === 33) {
+        citadel.garden(s, z, root);
+        continue;
+      }
       if (i >= 34 && i <= 38) {
         if (s === 1) river(z);
+        if (i === 36 && s === -1) mark("moat", 3.45, 54, -386.8);
+        if (i === 38 && s === 1) mark("gate", 3.06, 3.62, -GATE);
         continue;
       }
-      if (i === 20 || i === 27) {
-        if (s === 1) crossing(z + 3);
-        continue;
-      }
+
       if (s === -1 && i >= 4 && i <= 6) {
         if (i === 5) {
           shrine(s, p);
@@ -2921,17 +2803,10 @@ function buildBlock(n) {
         if (i === 2) bike(-1, p - 2.09);
         continue;
       }
-      if (i >= 21 && i <= 26 && s > 0) {
-        station(s, p);
-        mark("station", 4.04, 10.8);
-        continue;
-      }
-      if (
-        i >= 39 &&
-        !((i === 40 && s < 0) || (i === 42 && s > 0) || (i === 45 && s < 0))
-      ) {
-        const front = city(s, p, t);
-        mark("tower", front, 9.57);
+
+      if (i >= 39) {
+        const entry = city(s, p, t);
+        mark(entry.kind, entry.front, 9.57);
         continue;
       }
       const trade = business(i, s);
@@ -2952,9 +2827,9 @@ function buildBlock(n) {
       if ((i === 12 && s < 0) || (i === 25 && s < 0) || (i === 31 && s > 0))
         bike(s, p - 2);
     }
-    if (i > 0 && i % 3 === 1 && i < 56 && (i < 34 || i > 38))
+    if (i > 0 && i !== 22 && i % 3 === 1 && i < 39 && (i < 34 || i > 38))
       manhole(i % 2 ? -0.989 : 1.25, z + 3.17);
-    if (i % 2 === 0 && i < 56 && ![34, 36, 52].includes(i)) pole(i / 2);
+    if (i % 2 === 0 && i < 33) pole(i / 2);
     // The walk ends at a lookout over the illuminated basin.
     if (i === 60) {
       const edge = -649.13;
@@ -2978,20 +2853,37 @@ function buildBlock(n) {
       for (let side of [-1, 1]) barrier(root, side * 4.1, z, 0.56, 1.58);
       box(0, 11, z, 36, 1.15, 3.4, steel);
       for (let side of [-1, 1]) {
-        for (let j = -2; j <= 2; j++)
-          detail(
-            j * 3,
-            11,
-            z + side * 1.71,
-            3,
-            1.14,
-            side > 0 ? 0 : pi,
-            0.01,
-            0.52,
-            0.48,
-            0.42,
-            cladding,
+        const faceZ = z + side * 1.739;
+        box(0, 11.11, faceZ, 15.05, 0.825, 0.079, ink);
+        for (let j = -10; j <= 10; j++) {
+          const x = j * 0.712;
+          box(
+            x,
+            11.11,
+            faceZ + side * 0.052,
+            0.589,
+            0.612,
+            0.041,
+            0x35455b,
+            polished,
           );
+          box(
+            x,
+            11.201,
+            faceZ + side * 0.079,
+            0.492,
+            0.032,
+            0.023,
+            j % 4 ? 0x546a77 : ice,
+            lit,
+          );
+          beam(
+            [x - 0.346, 10.689, faceZ + side * 0.122],
+            [x + 0.346, 11.53, faceZ + side * 0.122],
+            0.083,
+            steel,
+          );
+        }
         beam([side * 4.1, 7.5, z], [side * 1.25, 10.51, z], 0.31, steel);
       }
       for (let k = -9; k <= 9; k++)
@@ -2999,7 +2891,7 @@ function buildBlock(n) {
       box(0, 10.8, z + 1.74, 36, 0.13, 0.05, ice, lit);
       for (let s of [-1, 1]) box(s * 4.1, 5.5, z, 0.52, 11, 1.52, ink);
     }
-    if (i === 28 || i === 30 || i === 33) {
+    if (i === 28 || i === 30 || i === 32) {
       wire([-4, 4.88, z], [4, 4.88, z], 0.64);
       for (let k = -3; k <= 3; k++) lantern(k, 3.86 + k * k * 0.04, z);
     }
@@ -3016,7 +2908,7 @@ function buildBlock(n) {
     paving(29, s * 3.97, -(n + 0.5) * chunk + 6, 1.94, chunk, 0.037);
     for (let i = 0; i < 60; i++) {
       const z = 5.46 - n * chunk - i * 1.08;
-      if (z < -648.8) continue;
+      if (z < -648.8 || Math.abs(z + TRACK) < 3.21) continue;
       box(s * 3.08, 0.049, z, 0.29, 0.1, 1.062, 0x87818a);
       if (i % 6 === 0)
         for (let j = -5; j <= 5; j++)
@@ -3068,6 +2960,42 @@ function stream(d) {
   }
 }
 
+// Flush the instance batch into its own transform, so moving parts rotate as a unit.
+function assembly(draw) {
+  const previous = root;
+  const group = new T.Group();
+  root = group;
+  draw();
+  bake();
+  root = previous;
+  scene.add(group);
+  return group;
+}
+const rail = railway({
+  assembly,
+  box,
+  beam,
+  tube,
+  part,
+  solid,
+  lit,
+  polished,
+  roundBase,
+  ball,
+  sign,
+  glow,
+  railPanels,
+  trainSkin,
+  paving,
+  lamp,
+  shade,
+  barrier,
+  texture,
+  tree,
+  wire,
+  panel,
+  planter,
+});
 function localTrain() {
   const group = new T.Group();
   root = group;
@@ -3076,7 +3004,46 @@ function localTrain() {
     box(0, 1.84, z, 2.82, 2.94, 12.89, 0x9dada9);
     box(0, 3.36, z, 2.63, 0.23, 12.86, steel);
     box(0, 3.54, z, 1.55, 0.26, 4.91, 0xa2a4ad);
-    box(0, 0.56, z, 2.67, 0.56, 12.49, ink);
+    box(0, 0.588, z, 2.67, 0.238, 12.49, ink);
+    for (let a of [-1, 1]) {
+      for (let k of [-1, 1]) {
+        const u = z + 3.956 * a + 0.816 * k;
+        for (let edge of [-1, 1])
+          part(
+            roundBase,
+            edge * 0.662,
+            0.52,
+            u,
+            0.61,
+            0.162,
+            0.61,
+            0x292933,
+            polished,
+            [0, 0, pi / 2],
+          );
+      }
+      box(0, 0.609, z + 3.956 * a, 2.372, 0.416, 2.64, 0x2c2830);
+      for (let k = 0; k < 9; k++)
+        box(a * 0.647, 3.719, z + k * 0.371 - 1.49, 0.234, 0.072, 0.139, steel);
+    }
+    if (i === 1) {
+      for (let side of [-1, 1]) {
+        beam(
+          [side * 0.467, 3.739, z - 1.15],
+          [side * 0.467, 4.482, z + 0.466],
+          0.068,
+          ink,
+        );
+        beam(
+          [side * 0.467, 4.482, z + 0.466],
+          [side * 0.467, 5.457, z - 0.876],
+          0.058,
+          steel,
+        );
+      }
+      box(0, 5.477, z - 0.876, 2.16, 0.077, 0.118, ink);
+    }
+    if (i !== 2) box(0, 1.775, z - 6.593, 2.213, 2.821, 0.486, ink);
     for (let s of [-1, 1]) {
       railFace(i % 2, s * 1.418, 1.94, z, 12.882, 2.739, -s);
       for (let k of [-1, 1]) {
@@ -3085,54 +3052,51 @@ function localTrain() {
         for (let a of [-1, 1])
           box(s * 1.434, 1.87, p + 0.83 * a, 0.035, 2.33, 0.037, steel);
         box(s * 1.42, 0.64, p, 0.18, 0.088, 1.72, steel);
-        part(cyl, s * 1.19, 0.49, p, 0.59, 0.17, 0.59, ink, solid, [
-          0,
-          0,
-          pi / 2,
-        ]);
       }
       box(s * 1.409, 3.272, z, 0.066, 0.089, 12.866, 0x354c52);
+      if (i !== 0) continue;
       box(s * 0.77, 2.13, z + 6.49, 1.08, 1.34, 0.1, 0x162c3a);
       box(s * 0.87, 1.14, z + 6.49, 0.45, 0.25, 0.1, 0xffedac, lit);
       if (i === 0) glow(s * 0.87, 1.14, z + 6.64, 0xffe299, 3, 0.7, group);
     }
   }
-  sign(0, 3.01, 6.52, "各停　夕凪", "#191b21", "#ffb96a", 1.86, 0.39);
+  for (let a of [-1, 1]) {
+    box(a * 1.238, 1.963, 6.488, 0.098, 2.648, 0.154, steel);
+    box(a * 0.761, 2.127, -32.959, 1.09, 1.329, 0.083, 0x152231);
+    box(a * 0.925, 1.015, -32.984, 0.317, 0.154, 0.083, 0xff3226, lit);
+    box(a * 0.829, 2.726, 6.564, 0.899, 0.035, 0.033, steel);
+    beam([a * 1.07, 1.515, 6.568], [a * 0.721, 2.141, 6.566], 0.026, steel);
+  }
+  for (let y of [0.771, 1.419, 2.832])
+    box(0, y, 6.561, 2.776, 0.073, 0.072, 0x315144);
+  for (let k = -4; k <= 4; k++)
+    box(k * 0.126, 0.96, 6.536, 0.029, 0.261, 0.059, ink);
+  box(0, 2.989, 6.505, 1.971, 0.478, 0.121, ink);
+  sign(0, 3.01, 6.574, "各停　夕凪", "#191b21", "#ffb96a", 1.86, 0.39);
   bake();
   root = scene;
   scene.add(group);
   return group;
 }
 const train = localTrain();
+train.rotation.y = pi / 2;
+let trainSeconds = null;
+const inheritedKey = Object.freeze({ owner: "brother", recordActive: true });
+const checkKey = bridgeLock();
+
 const skyline = new T.Group();
 root = skyline;
 const distant = new T.MeshBasicMaterial({ fog: false });
-const farGlass = walls.clone();
-farGlass.fog = false;
+
 for (let i = 0; i < 84; i++) {
   const x = (i % 2 ? 1 : -1) * (25 + rand() * 277),
     h = 12 + rand() ** 2 * 69,
     z = -45 - rand() * 77;
   const w = 6 + rand() * 15;
   box(x, h / 2, z, w, h, 15, pick([0x233657, 0x334775, 0x243958]), distant);
-  const skins = [4, 5, 7, 8, 3];
-  const style = skins[i % skins.length],
-    segments = Math.ceil(h / 14);
-  for (let level = 0; level < segments; level++) {
-    const cy = (h * (level + 0.5)) / segments;
-    panel(style, x, cy, z + 7.56, w, h / segments, [0, 0, 0], 0x9faed7);
-    const side = Math.sign(x);
-    panel(
-      style,
-      x - side * (w * 0.5 + 0.03),
-      cy,
-      z,
-      15,
-      h / segments,
-      [0, (-side * pi) / 2, 0],
-      0x7485b5,
-    );
-  }
+  glass.wall(x, h * 0.5, z + 7.56, w, h);
+  const side = Math.sign(x);
+  glass.wall(x - side * (w * 0.5 + 0.034), h * 0.5, z, 15, h, (-side * pi) / 2);
   box(x, h + 0.84, z, w * 0.81, 1.67, 12, 0x182c4a, distant);
   box(
     x,
@@ -3151,61 +3115,22 @@ const animateLift = landmarks({ part, box, beam, glow, skyline });
 bake();
 scene.add(skyline);
 root = scene;
-const gateZ = -565;
-for (let s of [-1, 1]) {
-  box(s * 3.68, 4, gateZ, 1.46, 8, 3, ink);
-  for (let a of [-1, 1])
-    for (let k = 0; k < 4; k++)
-      detail(
-        s * 3.68,
-        1 + k * 2,
-        gateZ + a * 1.512,
-        1.44,
-        2,
-        a === 1 ? 0 : pi,
-        0.008,
-        0.51,
-        0.48,
-        0.48,
-        cladding,
-      );
-  for (let k = 0; k < 6; k++)
-    box(s * 3.7, 0.81 + k * 1.17, gateZ + 1.54, 1.45, 0.12, 0.21, steel);
-  box(s * 3, 4, gateZ + 1.53, 0.19, 8, 0.1, ice, lit);
-}
-box(0, 7.44, gateZ, 9, 2, 3, ink);
-for (let j = -2; j <= 2; j++)
-  detail(
-    j * 1.78,
-    7.44,
-    gateZ + 1.51,
-    1.77,
-    1.98,
-    0,
-    0.006,
-    0.51,
-    0.49,
-    0.48,
-    cladding,
-  );
-for (let i = -9; i <= 9; i++)
-  box(
-    i * 0.43,
-    7.42,
-    gateZ + 1.53,
-    0.19,
-    0.044 + 0.5 * Math.exp(-i * i * 0.07),
-    0.07,
-    ice,
-    lit,
-  );
-bake();
-const doors = [-1, 1].map((s) => {
-  const door = new T.Mesh(cube, new T.MeshLambertMaterial({ color: steel }));
-  door.scale.set(3, 6.5, 0.22);
-  door.position.set(s * 1.5, 3.25, gateZ);
-  scene.add(door);
-  return door;
+const citadel = makeCitadel({
+  assembly,
+  box,
+  beam,
+  part,
+  glow,
+  lit,
+  solid,
+  polished,
+  roundBase,
+  ball,
+  shade,
+  paving,
+  tree,
+  barrier,
+  lamp,
 });
 const petals = [];
 const shape = new T.Shape();
@@ -3318,6 +3243,8 @@ if (PREVIEW)
     slow = 0;
     distance = d;
     elapsed = time;
+    trainSeconds = time;
+    groundLift = walkHeight(x, d);
   };
 const room = interiors({
   part,
@@ -3331,7 +3258,7 @@ const room = interiors({
   texture,
   loadSheet,
   tileGeometry,
-  atlas,
+  glass: glass.clear,
   grain,
   breeze,
   leafMat,
@@ -3364,7 +3291,7 @@ const residence = homesBuilder({
 const route = createRoute(length, blocks);
 const districtAt = (d) =>
   districts[
-    [39, 94, 213, 287, 358, 415, 465, 511, 565].filter((m) => d >= m).length
+    [39, 94, 213, 287, 358, 412, 465, 511, 597].filter((m) => d >= m).length
   ];
 stream(distance);
 route.update(distance, districtAt(distance), yaw, pitch, lateral);
@@ -3384,6 +3311,12 @@ function tick(ms) {
   const t = elapsed;
   const forward = Number(keys.has("KeyW")) - Number(keys.has("KeyS"));
   const right = Number(keys.has("KeyD")) - Number(keys.has("KeyA"));
+  trainSeconds = nextTrain(trainSeconds, dt, lateral, distance);
+  const crossing = railFrame(trainSeconds ?? -1);
+  const access = {
+    train: crossing,
+    gate: checkKey(distance, dt, inheritedKey),
+  };
   const next = stepWalk(
     lateral,
     distance,
@@ -3393,6 +3326,7 @@ function tick(ms) {
     dt,
     length,
     blocks,
+    access,
   );
   lateral = next.x;
   distance = next.d;
@@ -3421,17 +3355,20 @@ function tick(ms) {
   backdrop.position.z = stars.position.z = sky.position.z = -distance;
   skyline.position.z = -distance - 425 + distance * 0.328;
   animateLift(t);
-  train.visible = distance > 58 && distance < 478;
-  train.position.set(11.05, 0, -238.45);
-  const open = 1 - T.MathUtils.smoothstep(Math.abs(565 - distance), 3, 14);
-  doors.forEach(
-    (door, i) => (door.position.x = (i ? 1 : -1) * (1.5 + open * 3.06)),
-  );
+  const nearRail = Math.abs(distance - TRACK) < 119;
+  rail.draw(crossing, nearRail);
+  train.visible =
+    nearRail &&
+    trainSeconds !== null &&
+    crossing.trainX < 137 &&
+    crossing.trainX > -84;
+  train.position.set(crossing.trainX, 0, -TRACK);
+  citadel.draw(access.gate, distance);
   const message =
     distance >= length - 0.4
       ? "已抵达核心区　·　可原路返回"
-      : distance > 551 && distance < 569
-        ? "令牌有效　·　欢迎回来"
+      : access.gate.message
+        ? access.gate.message
         : distance < 0.1 && t < 5
           ? "哥哥留下的令牌仍然有效。"
           : "";
