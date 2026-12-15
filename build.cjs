@@ -1,14 +1,38 @@
-const fs = require("fs"),
-  esbuild = require("esbuild");
-const js = esbuild.buildSync({
-  entryPoints: ["src/main.js"],
-  bundle: true,
-  write: false,
-  minify: true,
-  loader: { ".png": "dataurl" },
-  define: { PREVIEW: JSON.stringify(process.argv.includes("--preview")) },
-}).outputFiles[0].text;
-const html = fs
-  .readFileSync("src/page.html", "utf8")
-  .replace("/*GAME*/", () => js);
-fs.writeFileSync("index.html", html);
+const fs = require("node:fs/promises");
+const esbuild = require("esbuild");
+const sharp = require("sharp");
+async function build() {
+  const preview = process.argv.includes("--preview");
+  const bundle = await esbuild.build({
+    entryPoints: ["src/main.js"],
+    bundle: true,
+    write: false,
+    minify: true,
+    define: { PREVIEW: JSON.stringify(preview) },
+    plugins: [
+      {
+        name: "inline-textures",
+        setup(api) {
+          api.onLoad({ filter: /\.png$/ }, async ({ path }) => {
+            const data = await sharp(path)
+              .webp({ quality: 91, effort: 3 })
+              .toBuffer();
+            return {
+              contents: "data:image/webp;base64," + data.toString("base64"),
+              loader: "text",
+            };
+          });
+        },
+      },
+    ],
+  });
+  const html = await fs.readFile("src/page.html", "utf8");
+  await fs.writeFile(
+    preview ? "work/preview.html" : "index.html",
+    html.replace("/*GAME*/", () => bundle.outputFiles[0].text),
+  );
+}
+build().catch((e) => {
+  console.error(e);
+  process.exitCode = 1;
+});
