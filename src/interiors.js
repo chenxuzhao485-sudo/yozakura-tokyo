@@ -1,5 +1,6 @@
 import * as T from "three";
 import roomsUrl from "./rooms.png";
+import { breadTray } from "./bakery.js";
 
 // View-dependent tint and reflected night sky on the outside of real window openings.
 export function interiors({
@@ -467,6 +468,28 @@ export function interiors({
           B(1.14, 1.113, v, 0.948, 0.534, 0.047, plank);
         for (let j = 0; j < 2; j++) {
           B(1.14, 0.88 + 0.456 * j, 0, 0.98, 0.068, w - 0.319, 0x926545);
+          if (type === "bakery") {
+            const span = (w - 0.55) / 6,
+              y = 0.915 + j * 0.456;
+            for (let i = 0; i < 6; i++) {
+              const v = (i - 2.5) * span;
+              B(1.086, y + 0.028, v, 0.806, 0.052, span - 0.054, bronze);
+              breadTray(
+                part,
+                box,
+                p,
+                1.087,
+                y + 0.056,
+                v,
+                0.765,
+                span - 0.104,
+                seq + i + 2 * j,
+              );
+              B(0.638, y + 0.053, v, 0.044, 0.099, 0.171, paper);
+              B(0.612, y + 0.062, v, 0.01, 0.017, 0.113, frame);
+            }
+            continue;
+          }
           for (let i = 0; i < 9; i++) {
             let v = (i - 4) * w * 0.097;
             if (type === "fruit") {
@@ -494,17 +517,6 @@ export function interiors({
               C(1.12, 1.111 + j * 0.456, v, 0.277, 0.061, paper);
             } else if (type === "sento")
               B(1.17, 1.129 + j * 0.456, v, 0.465, 0.351, w * 0.088, 0x92532d);
-            else
-              for (let k = 0; k < 3; k++)
-                O(
-                  0.878 + 0.244 * k,
-                  0.996 + j * 0.456,
-                  v,
-                  0.206,
-                  0.164,
-                  0.353,
-                  [0xd79957, 0xa95a24, 0xcb8032][(i + j) % 3],
-                );
           }
         }
       }

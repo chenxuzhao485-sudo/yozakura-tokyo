@@ -1,4 +1,4 @@
-const mouseSensitivity = 0.0015;
+const mouseSensitivity = 0.00085;
 const touchSensitivity = 0.003;
 
 export function sprintHeld(keys) {

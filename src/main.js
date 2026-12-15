@@ -1,5 +1,6 @@
 import { glassworks } from "./glass.js";
 import { institutions } from "./authority.js";
+import { depots } from "./warehouse.js";
 import { makeCitadel, moat } from "./citadel.js";
 import {
   TRACK,
@@ -12,8 +13,11 @@ import {
 import { railway } from "./railway.js";
 import { homesBuilder } from "./homes.js";
 import { interiors } from "./interiors.js";
+import { breadTray } from "./bakery.js";
 import { makeShrine } from "./shrine.js";
 import { landmarks } from "./landmarks.js";
+import { terminal } from "./terminal.js";
+import { ENTRY, CABIN, doorPosition, aboard } from "./boarding.mjs";
 import { controls, sprintHeld } from "./input.js";
 import { barrier, stepWalk, walkHeight, SPRINT_SPEED } from "./walk.mjs";
 import { createRoute, site } from "./route.mjs";
@@ -1397,26 +1401,36 @@ function stall(kind, s, face, z, order) {
           B(1.33 + a * 0.354, h + k * 0.058, v, 0.031, 0.049, 0.946, 0xbb8855);
           B(1.33, h + k * 0.058, v + a * 0.462, 0.716, 0.049, 0.035, 0xaa7542);
         }
-      for (let k = 0; k < 18; k++) {
-        const r = 1.122 + 0.205 * (k % 3),
-          t = v + (Math.floor(k / 3) - 2.5) * 0.143;
-        const tint =
-          kind === "fruit"
-            ? [0xde5b38, 0xbeb338, 0xff9528, 0x738747][j]
-            : 0xca8642;
-        part(
-          ball,
-          ...p(r, h + 0.151 + 0.029 * Math.sin(k), t),
-          kind === "fruit" ? 0.156 : 0.21,
-          0.157,
-          0.136,
-          tint,
-          polished,
+      if (kind === "bakery") {
+        B(1.33, h + 0.107, v, 0.68, 0.073, 0.87, 0xb98455);
+        breadTray(part, box, p, 1.33, h + 0.145, v, 0.665, 0.859, order + j);
+      } else
+        for (let k = 0; k < 18; k++) {
+          const r = 1.122 + 0.205 * (k % 3),
+            t = v + (Math.floor(k / 3) - 2.5) * 0.143;
+          part(
+            ball,
+            ...p(r, h + 0.151 + 0.029 * Math.sin(k), t),
+            0.156,
+            0.157,
+            0.136,
+            [0xde5b38, 0xbeb338, 0xff9528, 0x738747][j],
+            polished,
+          );
+          if (k % 2 === 0) C(r, h + 0.241, t, 0.017, 0.049, 0x465d25);
+        }
+      if (kind === "bakery") {
+        const recipe = (order + j) % 4;
+        sign(
+          ...p(1.721, h + 0.06, v),
+          ["バゲット", "クロワッサン", "山食パン", "ツイスト"][recipe],
+          "#f8dfb1",
+          "#4b241a",
+          0.339,
+          0.102,
+          (-s * pi) / 2,
         );
-        if (kind === "fruit" && k % 2 === 0)
-          C(r, h + 0.241, t, 0.017, 0.049, 0x465d25);
-      }
-      B(1.72, h + 0.08, v, 0.029, 0.112, 0.161, 0xf0dab0);
+      } else B(1.72, h + 0.08, v, 0.029, 0.112, 0.161, 0xf0dab0);
       shade(s * (face - 1.33), z + s * v, 1.34, 1.79);
     }
   } else if (kind === "books") {
@@ -2601,7 +2615,22 @@ const halls = institutions({
   glass,
   breeze,
 });
+const depot = depots({
+  box,
+  part,
+  beam,
+  lit,
+  solid,
+  polished,
+  roundBase,
+  lamp,
+  shade,
+  sign,
+  glass,
+});
 function city(s, z, t) {
+  const warehouse = depot(s, z, Math.round(-z / 10.8));
+  if (warehouse) return warehouse;
   let h = 7 + Math.floor((rand() * 0.9 + 0.23) * t * 21) * 3,
     x = 5.67 + rand() * 2.37 + (z > -427 ? 3.74 : 0);
   const index = Math.round(-z / 10.8);
@@ -2830,24 +2859,29 @@ function buildBlock(n) {
     if (i > 0 && i !== 22 && i % 3 === 1 && i < 39 && (i < 34 || i > 38))
       manhole(i % 2 ? -0.989 : 1.25, z + 3.17);
     if (i % 2 === 0 && i < 33) pole(i / 2);
-    // The walk ends at a lookout over the illuminated basin.
     if (i === 60) {
+      root.userData.sites.push(site(61, 0, "elevator", 0, -ENTRY, 3.56));
       const edge = -649.13;
-      box(0, 0.037, edge, 27.4, 0.148, 0.42, steel);
-      box(0, 0.941, edge, 27.39, 0.088, 0.106, steel, polished);
-      box(0, 0.892, edge, 27.41, 0.017, 0.098, 0xf4b77d, lit);
-      for (let j = -9; j <= 9; j++) {
-        const x = j * 1.5;
-        box(x, 0.466, edge, 0.09, 0.93, 0.119, ink);
-        box(x, 0.166, edge, 0.157, 0.167, 0.181, steel);
-        if (j % 3 === 0 && j) {
-          part(roundBase, x, 1.024, edge, 0.179, 0.229, 0.179, 0xffdfa8, lit);
-          part(roundBase, x, 1.16, edge, 0.22, 0.052, 0.22, ink);
-          glow(x, 1.06, edge + 0.11, 0xff964b, 1.131, 0.56);
+      for (let s of [-1, 1]) {
+        for (let h of [0.08, 0.38, 0.67, 0.94])
+          box(
+            s * 10.49,
+            h,
+            edge,
+            6.4,
+            h > 0.9 ? 0.079 : 0.039,
+            0.085,
+            steel,
+            polished,
+          );
+        for (let k = 0; k <= 5; k++) {
+          let x = s * (7.29 + k * 1.28);
+          box(x, 0.52, edge, 0.081, 1.04, 0.109, ink);
+          box(x, 1.06, edge, 0.092, 0.064, 0.114, gold, lit);
         }
+        lamp(s * 1.64, 3.1, -ENTRY + 0.98, 0xffca8f, 2.1, 12);
+        lamp(s * 2.84, 3.63, -CABIN, 0xaecbff, 1.47, 17);
       }
-      for (let k = 0; k < 4; k++)
-        box(0, 0.248 + k * 0.168, edge, 27, 0.016, 0.016, steel);
     }
     if (i === 43 || i === 50) {
       for (let side of [-1, 1]) barrier(root, side * 4.1, z, 0.56, 1.58);
@@ -3111,10 +3145,23 @@ for (let i = 0; i < 84; i++) {
   box(x, h + 2.36, z, w * 0.63, 1.25, 10.1, 0x15243b, distant);
   box(x, h + 3.12, z, 0.51, 0.36, 0.51, rose, distant);
 }
-const animateLift = landmarks({ part, box, beam, glow, skyline });
+const buildLift = landmarks({ part, box, beam, glow, skyline });
 bake();
 scene.add(skyline);
 root = scene;
+assembly(buildLift);
+const drawTerminal = terminal({
+  assembly,
+  box,
+  beam,
+  part,
+  lit,
+  polished,
+  roundBase,
+  glow,
+  texture,
+});
+let boarding = 0;
 const citadel = makeCitadel({
   assembly,
   box,
@@ -3205,8 +3252,16 @@ function updateRain(t) {
   for (let i = 0; i < positions.count; i += 2) {
     const y = (i * 7.7183 - t * (9 + (i % 5))) % 12;
     const height = ((y + 12) % 12) - 0.28;
-    positions.setY(i, height);
-    positions.setY(i + 1, height - 0.14 - (i % 13) * 0.008);
+    // Hide only the drops beneath the roof. Rain stays visible through the glazing.
+    const underRoof =
+      distance > 610 &&
+      Math.hypot(
+        positions.getX(i) + lateral,
+        positions.getZ(i) - distance + CABIN,
+      ) < 13.56 &&
+      height < 7;
+    positions.setY(i, underRoof ? -1 : height);
+    positions.setY(i + 1, underRoof ? -1 : height - 0.14 - (i % 13) * 0.008);
   }
   positions.needsUpdate = true;
 }
@@ -3244,6 +3299,7 @@ if (PREVIEW)
     distance = d;
     elapsed = time;
     trainSeconds = time;
+    boarding = d > ENTRY - 11 ? 1 : 0;
     groundLift = walkHeight(x, d);
   };
 const room = interiors({
@@ -3320,7 +3376,10 @@ function tick(ms) {
     sprint && (forward || right) ? SPRINT_SPEED : 0,
   );
   const crossing = railFrame(trainSeconds ?? -1);
+  boarding = doorPosition(boarding, dt, lateral, distance);
+  const opening = boarding * boarding * (3 - 2 * boarding);
   const access = {
+    opening,
     train: crossing,
     gate: checkKey(distance, dt, inheritedKey),
   };
@@ -3363,7 +3422,7 @@ function tick(ms) {
   breeze.value = t;
   backdrop.position.z = stars.position.z = sky.position.z = -distance;
   skyline.position.z = -distance - 425 + distance * 0.328;
-  animateLift(t);
+  drawTerminal(distance, opening);
   const nearRail = Math.abs(distance - TRACK) < 119;
   rail.draw(crossing, nearRail);
   train.visible =
@@ -3373,16 +3432,19 @@ function tick(ms) {
     crossing.trainX > -84;
   train.position.set(crossing.trainX, 0, -TRACK);
   citadel.draw(access.gate, distance);
-  const message =
-    distance >= length - 0.4
-      ? "已抵达核心区　·　可原路返回"
+  const message = aboard(lateral, distance)
+    ? "已登舱　·　待机中，可原路离舱"
+    : distance > ENTRY - 11 && Math.abs(lateral) < 5
+      ? "太空电梯　·　地面登舱口"
       : access.gate.message
         ? access.gate.message
         : distance < 0.1 && t < 5
           ? "哥哥留下的令牌仍然有效。"
           : "";
   $("notice").textContent = message;
-  const district = districtAt(distance);
+  const district = aboard(lateral, distance)
+    ? "太空电梯 · 地面层"
+    : districtAt(distance);
   $("name").textContent = district;
   route.update(distance, district, yaw, pitch, lateral);
   $("distance").textContent = Math.floor(distance) + " / " + length + " m";
@@ -3408,7 +3470,13 @@ function tick(ms) {
       -distance - depth,
     );
     tmp.rotation.set(t + a, sin(t * 0.8 + a), a + 0.44 * t);
-    tmp.scale.setScalar(r);
+    tmp.scale.setScalar(
+      distance > 570 &&
+        Math.hypot(tmp.position.x, tmp.position.z + CABIN) < 5.5 &&
+        tmp.position.y < 6
+        ? 0
+        : r,
+    );
     tmp.updateMatrix();
     petalsMesh.setMatrixAt(i, tmp.matrix);
   });

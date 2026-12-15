@@ -12,6 +12,7 @@ import {
 } from "../src/access.mjs";
 import { stepWalk, walkHeight, canStand, SPRINT_SPEED } from "../src/walk.mjs";
 import { site } from "../src/route.mjs";
+import { doorPosition, aboard, CABIN, ENTRY } from "../src/boarding.mjs";
 
 const map = new Map([
   [
@@ -33,12 +34,14 @@ test("a continuous sprint stops for both controls and resumes without another ke
     for (const dir of [1, -1]) {
       const lock = bridgeLock();
       const end = dir === 1 ? 648 : 0;
-      let d = 648 - end,
+      let opening = 0,
+        d = 648 - end,
         t = null,
         railWait = 0,
         gateWait = 0;
       for (let elapsed = 0; elapsed < 90 && d !== end; elapsed += dt) {
         t = nextTrain(t, dt, 0, d, SPRINT_SPEED);
+        opening = doorPosition(opening, dt, 0, d);
         const train = railFrame(t ?? -1),
           gate = lock(d, dt, token);
         const next = stepWalk(
@@ -50,7 +53,7 @@ test("a continuous sprint stops for both controls and resumes without another ke
           dt,
           648,
           map,
-          { train, gate },
+          { train, gate, opening },
           true,
         );
         if (!next.travel && !train.pass && Math.abs(d - TRACK) < 4)
@@ -63,6 +66,21 @@ test("a continuous sprint stops for both controls and resumes without another ke
       assert.equal(d, end);
     }
   }
+});
+test("the lift has a real doorway, an enclosed cabin and an unobstructed return", () => {
+  const closed = { opening: 0 },
+    open = { opening: 1 };
+  for (let x of [-1.25, 0, 1.25]) {
+    assert.ok(move(x, ENTRY - 2, 1, 0, 2, closed).d < ENTRY);
+    assert.ok(aboard(x, move(x, ENTRY - 2, 1, 0, 2, open).d));
+    assert.ok(move(x, CABIN, -1, 0, 2, open).d < ENTRY - 1);
+  }
+  assert.ok(move(2, ENTRY - 2, 1, 0, 2, open).d < ENTRY);
+  assert.ok(move(0, CABIN, 0, 1, 2, open).x < 4.4);
+  assert.equal(doorPosition(1, 3, 4, CABIN), 1);
+  assert.equal(doorPosition(1, 3, 0, ENTRY - 13), 0);
+  assert.ok(walkHeight(0, CABIN) > 0);
+  assert.equal(aboard(8, 648), false);
 });
 test("red precedes lowering, the entire train clears before green and lifting", () => {
   let old = railFrame(-1);

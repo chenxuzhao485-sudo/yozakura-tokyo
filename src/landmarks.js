@@ -1,6 +1,7 @@
 import * as T from "three";
+import { CABIN } from "./boarding.mjs";
 
-// Assemble both silhouettes in the same instancing batches as the distant city.
+// Bake the distant tower and the fixed lift into separate instance groups.
 export function landmarks({ part, box, beam, glow, skyline }) {
   const tau = 2 * Math.PI;
   const steel = new T.MeshLambertMaterial({ fog: false, emissive: 0x29293b });
@@ -19,7 +20,7 @@ export function landmarks({ part, box, beam, glow, skyline }) {
   const stone = (x, y, z, r, h, col, geo = mast, mat = steel) =>
     part(geo, x, y, z, 2 * r, h, 2 * r, col, mat);
   const light = (x, y, z, r, h, c) => stone(x, y, z, r, h, c, mast, lamps);
-  const X = -14;
+  const X = -25;
   // Three legs fan out at ground level, then interpolate to circular cross sections.
   function node(k, y, count = 18) {
     const arc = (k / count) * tau + 0.34;
@@ -134,200 +135,173 @@ export function landmarks({ part, box, beam, glow, skyline }) {
   }
   light(X, 156.6, 0, 1.09, 0.57, signal);
   glow(X, 156.6, 0.6, signal, 6, 0.65, skyline);
-  // Elevator. Cables pass through the open centre of each segmented transfer ring.
-  const cx = 43,
-    cz = -16;
-  // Tethers disappear into the haze above the highest hub.
-  const cable = new T.MeshBasicMaterial({
-    fog: false,
-    transparent: true,
-    depthWrite: false,
-  });
-  cable.onBeforeCompile = (shader) => {
-    shader.vertexShader =
-      "varying float altitude;\n" +
-      shader.vertexShader.replace(
-        "#include <project_vertex>",
-        "altitude=(instanceMatrix*vec4(transformed,1.)).y;\n#include <project_vertex>",
-      );
-    shader.fragmentShader =
-      "varying float altitude;\n" +
-      shader.fragmentShader.replace(
-        "#include <opaque_fragment>",
-        "diffuseColor.a*=1.-smoothstep(493.,812.,altitude);\n#include <opaque_fragment>",
-      );
-  };
-  // A stepped transit concourse spans the waterfront between both anchor points.
-  for (const [x, z, r] of [
-    [X, 0, 16.4],
-    [cx, cz, 21.5],
-  ]) {
-    for (let level = 0; level < 3; level++) {
-      const radius = r - level * 1.86,
-        y = level * 3.2;
-      stone(x, y + 1.5, z, radius, 3.1, 0x303653);
-      light(x, y + 2.92, z, radius + 0.22, 0.19, level === 2 ? edge : blue);
-      stone(x, y + 3.127, z, radius + 0.33, 0.275, metal);
-      for (let i = 0; i < 40; i++) {
-        const a = (tau * i) / 40,
-          dx = Math.sin(a) * radius,
-          dz = Math.cos(a) * radius;
-        box(
-          x + dx,
-          y + 1.72,
-          z + dz,
-          radius * 0.12,
-          1.133,
-          0.176,
-          i % 5 === level ? 0x444961 : i % 4 ? 0x7193ac : warm,
-          lamps,
-          [0, a, 0],
-        );
-      }
-    }
+  for (let j = 0; j < 3; j++) {
+    stone(X, j * 3.2 + 1.5, 0, 16.4 - j * 1.86, 3.1, metal);
+    light(X, j * 3.2 + 3, 0, 16.55 - j * 1.86, 0.17, blue);
   }
-  const end = (point) => [X + point * 57, 4.57, 9.8 - point * 16];
-  for (let j = 0; j < 22; j++) {
-    const a = end(j / 22),
-      b = end((j + 1) / 22);
-    beam(a, b, 3.12, 0x202539, steel);
-    for (let h of [-0.84, 0.84])
+  // The observation tower stays in the distant city. The elevator is
+  // anchored to the walkable cabin instead of moving with the backdrop.
+  return function buildLift() {
+    const cx = 0,
+      cz = -CABIN;
+    // Tethers disappear into the haze above the highest hub.
+    const cable = new T.MeshBasicMaterial({
+      fog: false,
+      transparent: true,
+      depthWrite: false,
+    });
+    cable.onBeforeCompile = (shader) => {
+      shader.vertexShader =
+        "varying float altitude;\n" +
+        shader.vertexShader.replace(
+          "#include <project_vertex>",
+          "altitude=(instanceMatrix*vec4(transformed,1.)).y;\n#include <project_vertex>",
+        );
+      shader.fragmentShader =
+        "varying float altitude;\n" +
+        shader.fragmentShader.replace(
+          "#include <opaque_fragment>",
+          "diffuseColor.a*=1.-smoothstep(493.,812.,altitude);\n#include <opaque_fragment>",
+        );
+    };
+    // Keep the centre clear for the boarding car and its skylight.
+    const point = (a, r, y) => [cx + Math.cos(a) * r, y, cz + Math.sin(a) * r];
+    for (let j = 0; j < 16; j++) {
+      const a = (tau * (j + 0.5)) / 16,
+        r = j % 2 ? 7.2 : 6.4;
       beam(
-        [a[0], a[1] + h, a[2] + 1.69],
-        [b[0], b[1] + h, b[2] + 1.69],
-        0.152,
-        blue,
-        lamps,
+        point(a, r, 7),
+        point(a, r, 846),
+        j % 2 ? 0.32 : 0.49,
+        j % 2 ? 0x797696 : 0xcac6cc,
+        cable,
       );
-    beam(
-      [a[0], 3.57, a[2] + 1.72],
-      [b[0], 5.56, b[2] + 1.72],
-      0.24,
-      white,
-      steel,
-    );
-    if (j % 3 === 0) stone(a[0], 1.55, a[2], 0.356, 3.1, metal);
-  }
-  const point = (a, r, y) => [cx + Math.cos(a) * r, y, cz + Math.sin(a) * r];
-  for (let i = 0; i < 12; i++) {
-    let a = (i * tau) / 12,
-      r = i % 2 ? 5.8 : 3.7;
-    beam(
-      point(a, r, 0),
-      point(a, r, 846),
-      i % 3 === 0 ? 0.48 : 0.32,
-      i % 3 === 0 ? 0xc7c0c7 : 0x625d7a,
-      cable,
-    );
-    if (i % 3 === 0)
-      beam(point(a + 0.08, r, 0), point(a + 0.08, r, 846), 0.18, edge, cable);
-  }
-  stone(cx, 423, cz, 1.12, 846, dark, mast, cable);
-  function ring(y, r, t, c, mat = steel) {
-    part(hoop, cx, y, cz, r, r, t / 0.014, c, mat, [Math.PI / 2, 0, 0]);
-  }
-  function hub(y, R, height, n, phase) {
-    const levels = [
-      [-0.62, 0.72, metal],
-      [-0.48, 0.9, 0x484962],
-      [-0.35, 1, white],
-      [-0.24, 0.95, warm],
-      [0.29, 1, 0x827995],
-      [0.46, 0.88, white],
-      [0.63, 0.59, metal],
-    ];
-    for (const [dy, r, c] of levels)
-      ring(y + dy * height, r * R, 0.42, c, c === warm ? lamps : steel);
-    for (const r of [0.26, 0.45, 0.86]) ring(y, r * R, 0.66, 0xaea5ac);
-    for (let j = 0; j < n; j++) {
-      const a = (j * tau) / n + phase,
-        b = a + tau / n;
-      const p = (angle, r, h) => point(angle, r * R, y + height * h);
-      const bar = (a, b, w, c, lit = false) =>
-        beam(a, b, w, c, lit ? lamps : steel);
-      bar(p(a, 0.97, -0.32), p(b, 0.97, 0.3), 0.32, white);
-      bar(p(a, 0.97, 0.3), p(b, 0.97, -0.32), 0.23, metal);
-      bar(p(a, 1, -0.35), p(a, 1, 0.29), 0.45, metal);
-      if (j % 2 === 0) {
-        bar(p(a, 0.19, 0.06), p(a, 0.88, 0.46), 0.55, white);
-        bar(p(a, 0.19, -0.13), p(a, 0.9, -0.48), 0.61, metal);
-        bar(p(a, 0.47, -0.12), p(a, 0.95, -0.34), 0.35, warm, true);
-      }
-      const rot = [0, -a, 0],
-        seg = (R * tau) / n;
-      if (j % 6 !== 0) {
-        box(
-          ...p(a, 0.818, 0),
-          R * 0.153,
-          height * 0.61,
-          seg * 0.841,
-          j % 3 === 0 ? 0x9f7357 : 0x434355,
-          steel,
-          rot,
+      if (j % 2 === 0)
+        beam(
+          point(a + 0.052, r, 7),
+          point(a + 0.052, r, 846),
+          0.105,
+          blue,
+          cable,
         );
-        for (let k of [-1, 1])
+      beam(point(a, r, 24), point(a, 12.2, 7.7), 0.49, white, steel);
+    }
+    function ring(y, r, t, c, mat = steel) {
+      part(hoop, cx, y, cz, r, r, t / 0.014, c, mat, [Math.PI / 2, 0, 0]);
+    }
+    function hub(y, R, height, n, phase) {
+      const levels = [
+        [-0.62, 0.72, metal],
+        [-0.48, 0.9, 0x484962],
+        [-0.35, 1, white],
+        [-0.24, 0.95, warm],
+        [0.29, 1, 0x827995],
+        [0.46, 0.88, white],
+        [0.63, 0.59, metal],
+      ];
+      for (const [dy, r, c] of levels)
+        ring(y + dy * height, r * R, 0.42, c, c === warm ? lamps : steel);
+      for (const r of [0.26, 0.45, 0.86]) ring(y, r * R, 0.66, 0xaea5ac);
+      for (let j = 0; j < n; j++) {
+        const a = (j * tau) / n + phase,
+          b = a + tau / n;
+        const p = (angle, r, h) =>
+          point(angle, Math.max(7.62, r * R), y + height * h);
+        const bar = (a, b, w, c, lit = false) =>
+          beam(a, b, w, c, lit ? lamps : steel);
+        bar(p(a, 0.97, -0.32), p(b, 0.97, 0.3), 0.32, white);
+        bar(p(a, 0.97, 0.3), p(b, 0.97, -0.32), 0.23, metal);
+        bar(p(a, 1, -0.35), p(a, 1, 0.29), 0.45, metal);
+        if (j % 2 === 0) {
+          bar(p(a, 0.19, 0.06), p(a, 0.88, 0.46), 0.55, white);
+          bar(p(a, 0.19, -0.13), p(a, 0.9, -0.48), 0.61, metal);
+          bar(p(a, 0.47, -0.12), p(a, 0.95, -0.34), 0.35, warm, true);
+        }
+        const rot = [0, -a, 0],
+          seg = (R * tau) / n;
+        if (j % 6 !== 0) {
           box(
-            ...p(a, 0.9, k * 0.151),
-            0.27,
-            height * 0.068,
-            seg * 0.68,
-            k === 1 ? edge : blue,
-            lamps,
-            rot,
-          );
-        box(
-          ...p(a, 0.911, -0.322),
-          R * 0.167,
-          height * 0.102,
-          seg * 0.891,
-          j % 5 ? 0xb2abb5 : dark,
-          steel,
-          rot,
-        );
-      } else {
-        box(
-          ...p(a, 1.02, 0),
-          R * 0.176,
-          height * 0.91,
-          seg * 0.88,
-          0x575674,
-          steel,
-          rot,
-        );
-        for (let k of [-1, 1])
-          box(
-            ...p(a, 1.014, k * 0.43),
-            R * 0.21,
-            0.56,
-            seg * 0.94,
-            white,
+            ...p(a, 0.818, 0),
+            R * 0.153,
+            height * 0.61,
+            seg * 0.841,
+            j % 3 === 0 ? 0x9f7357 : 0x434355,
             steel,
             rot,
           );
-        box(...p(a, 1.118, 0), 0.38, 0.41, seg * 0.81, signal, lamps, rot);
-        bar(p(a, 1, 0.46), p(a, 0.18, 1.97), 0.31, white);
-        bar(p(a, 1, -0.46), p(a, 0.18, -1.65), 0.24, metal);
-        bar(p(a, 1, 0), p(a, 1.32, 0), 0.65, metal);
-        box(...p(a, 1.28, 0), 1.03, 4.12, 1.17, 0xb2b0bc, steel, rot);
-        light(...p(a, 1.28, 0.27), 0.42, 0.49, signal);
+          for (let k of [-1, 1])
+            box(
+              ...p(a, 0.9, k * 0.151),
+              0.27,
+              height * 0.068,
+              seg * 0.68,
+              k === 1 ? edge : blue,
+              lamps,
+              rot,
+            );
+          box(
+            ...p(a, 0.911, -0.322),
+            R * 0.167,
+            height * 0.102,
+            seg * 0.891,
+            j % 5 ? 0xb2abb5 : dark,
+            steel,
+            rot,
+          );
+        } else {
+          box(
+            ...p(a, 1.02, 0),
+            R * 0.176,
+            height * 0.91,
+            seg * 0.88,
+            0x575674,
+            steel,
+            rot,
+          );
+          for (let k of [-1, 1])
+            box(
+              ...p(a, 1.014, k * 0.43),
+              R * 0.21,
+              0.56,
+              seg * 0.94,
+              white,
+              steel,
+              rot,
+            );
+          box(...p(a, 1.118, 0), 0.38, 0.41, seg * 0.81, signal, lamps, rot);
+          bar(p(a, 1, 0.46), p(a, 0.18, 1.97), 0.31, white);
+          bar(p(a, 1, -0.46), p(a, 0.18, -1.65), 0.24, metal);
+          bar(p(a, 1, 0), p(a, 1.32, 0), 0.65, metal);
+          box(...p(a, 1.28, 0), 1.03, 4.12, 1.17, 0xb2b0bc, steel, rot);
+          light(...p(a, 1.28, 0.27), 0.42, 0.49, signal);
+        }
       }
+      // Keep a continuous open shaft through all three collars.
+      for (let k = 0; k < 40; k++) {
+        const a = (k * tau) / 40;
+        box(
+          ...point(a, 7.85, y),
+          0.82,
+          height * 1.34,
+          1.24,
+          k % 5 ? metal : white,
+          steel,
+          [0, -a, 0],
+        );
+        if (k % 5 === 0)
+          box(...point(a, 7.38, y), 0.12, height * 1.36, 0.16, blue, lamps, [
+            0,
+            -a,
+            0,
+          ]);
+      }
+      for (let i of [-1, 1])
+        ring(y + i * height * 0.67, 7.37, 0.24, warm, lamps);
     }
-    stone(cx, y, cz, 6.57, height * 1.35, metal);
-    for (let i of [-1, 1])
-      light(cx, y + i * height * 0.667, cz, 7.29, 0.42, warm);
-  }
-  hub(61, 16, 9, 24, 0.02);
-  hub(151, 31, 14.8, 48, 0.27);
-  hub(274, 23.3, 11, 36, 0.45);
-  hub(451, 40, 19, 48, 0.1);
-  const cabin = new T.Group();
-  const mat = new T.MeshBasicMaterial({ color: warm, fog: false });
-  for (let y of [-2.5, -1.5, 0, 1.5, 2.5]) {
-    const m = new T.Mesh(mast, y === 0 ? steel : mat);
-    m.scale.set(4, y === 0 ? 4 : 0.44, 4);
-    m.position.y = y;
-    cabin.add(m);
-  }
-  skyline.add(cabin);
-  return (t) => cabin.position.set(cx, 80 + 48 * Math.sin(t * 0.071), cz + 4.4);
+    // The near collar is the smallest. The wider transfer decks sit
+    // high enough to remain legible from the approach and the far bank.
+    hub(66, 17, 8, 32, 0.02);
+    hub(202, 42, 16, 60, 0.27);
+    hub(418, 54, 19, 72, 0.12);
+  };
 }

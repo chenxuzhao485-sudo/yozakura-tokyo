@@ -1,4 +1,5 @@
 import { TRACK, ARM, STAIRS, GATE } from "./access.mjs";
+import { ENTRY, terminalFloor, aboard } from "./boarding.mjs";
 // Coordinates here are lateral X and distance along the road (-world Z).
 const radius = 0.24;
 export const WALK_SPEED = 4.2,
@@ -15,6 +16,10 @@ export function barrier(group, x, z, width, depth) {
 export function canStand(x, d, length, blocks, access) {
   if (d < 0 || d > length) return false;
   const u = Math.abs(x);
+  if (d >= ENTRY - 1.1) {
+    if (!terminalFloor(x, d, access?.opening ?? 0)) return false;
+    if (u <= 7.6) return true;
+  }
   const gap = Math.abs(d - TRACK);
   if (gap < ARM + 0.32 && u < 4) {
     if (u > 3.03 || access?.train?.pass === false) return false;
@@ -102,6 +107,7 @@ export function stepWalk(
 }
 
 export function walkHeight(x, d) {
+  if (aboard(x, d) || (d > ENTRY - 1.45 && Math.abs(x) < 1.78)) return 0.12;
   if (x > 3.6 && d >= 228 && d < 234.3)
     return 0.056 + 0.726 * Math.min(1, Math.max(0, (x - 4.15) / 2.08));
   if (Math.abs(d - TRACK) < 2.28 && Math.abs(x) < 3.25) return 0.102;

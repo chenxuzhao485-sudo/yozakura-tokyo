@@ -2,8 +2,10 @@
 // Removing a streamed chunk also removes its sites from the query automatically.
 export function site(index, side, kind, x, z, width) {
   return Object.freeze({
-    id: (side < 0 ? "L" : "R") + String(index).padStart(3, "0"),
-    side: side < 0 ? "left" : "right",
+    id:
+      (side === 0 ? "C" : side < 0 ? "L" : "R") +
+      String(index).padStart(3, "0"),
+    side: side === 0 ? "center" : side < 0 ? "left" : "right",
     kind,
     x,
     z,
