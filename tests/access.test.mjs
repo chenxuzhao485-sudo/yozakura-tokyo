@@ -10,7 +10,7 @@ import {
   bridgeLock,
   CYCLE,
 } from "../src/access.mjs";
-import { stepWalk, walkHeight, canStand } from "../src/walk.mjs";
+import { stepWalk, walkHeight, canStand, SPRINT_SPEED } from "../src/walk.mjs";
 import { site } from "../src/route.mjs";
 
 const map = new Map([
@@ -27,6 +27,43 @@ const map = new Map([
 ]);
 const move = (x, d, forward, side, time, access) =>
   stepWalk(x, d, 0, forward, side, time, 648, map, access);
+test("a continuous sprint stops for both controls and resumes without another key press", () => {
+  const token = { owner: "brother", recordActive: true };
+  for (const dt of [1 / 60, 0.16]) {
+    for (const dir of [1, -1]) {
+      const lock = bridgeLock();
+      const end = dir === 1 ? 648 : 0;
+      let d = 648 - end,
+        t = null,
+        railWait = 0,
+        gateWait = 0;
+      for (let elapsed = 0; elapsed < 90 && d !== end; elapsed += dt) {
+        t = nextTrain(t, dt, 0, d, SPRINT_SPEED);
+        const train = railFrame(t ?? -1),
+          gate = lock(d, dt, token);
+        const next = stepWalk(
+          0,
+          d,
+          0,
+          dir,
+          0,
+          dt,
+          648,
+          map,
+          { train, gate },
+          true,
+        );
+        if (!next.travel && !train.pass && Math.abs(d - TRACK) < 4)
+          railWait += dt;
+        if (!next.travel && !gate.authorized && Math.abs(d - GATE) < 1)
+          gateWait += dt;
+        d = next.d;
+      }
+      assert.ok(railWait > 0 && gateWait > 0);
+      assert.equal(d, end);
+    }
+  }
+});
 test("red precedes lowering, the entire train clears before green and lifting", () => {
   let old = railFrame(-1);
   for (let k = 0; k <= CYCLE * 100; k++) {

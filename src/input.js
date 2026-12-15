@@ -1,3 +1,10 @@
+const mouseSensitivity = 0.0015;
+const touchSensitivity = 0.003;
+
+export function sprintHeld(keys) {
+  return keys.has("ShiftLeft") || keys.has("ShiftRight") || keys.has("Sprint");
+}
+
 export function controls(canvas, turn) {
   const keys = new Set(),
     pad = [...document.querySelectorAll("kbd[data-key]")];
@@ -44,11 +51,24 @@ export function controls(canvas, turn) {
   });
   document.addEventListener("mousemove", (e) => {
     if (mode === "locked" || mode === "soft")
-      turn(-e.movementX * 0.0025, -e.movementY * 0.0025);
+      turn(-e.movementX * mouseSensitivity, -e.movementY * mouseSensitivity);
   });
   const refresh = () =>
-    pad.forEach((k) => k.classList.toggle("held", keys.has(k.dataset.key)));
+    pad.forEach((k) => {
+      const key = k.dataset.key;
+      k.classList.toggle(
+        "held",
+        key === "Sprint" ? sprintHeld(keys) : keys.has(key),
+      );
+    });
   window.addEventListener("keydown", (e) => {
+    if (e.code === "ShiftLeft" || e.code === "ShiftRight") {
+      if (!e.repeat) {
+        keys.add(e.code);
+        refresh();
+      }
+      return;
+    }
     if (e.code === "AltLeft" || e.code === "AltRight") {
       if (e.ctrlKey || e.metaKey) return;
       e.preventDefault();
@@ -101,8 +121,8 @@ export function controls(canvas, turn) {
   canvas.onpointermove = (e) => {
     if (touch?.pointerId !== e.pointerId) return;
     turn(
-      (e.clientX - touch.clientX) * 0.004,
-      (e.clientY - touch.clientY) * 0.004,
+      (e.clientX - touch.clientX) * touchSensitivity,
+      (e.clientY - touch.clientY) * touchSensitivity,
     );
     touch = e;
   };

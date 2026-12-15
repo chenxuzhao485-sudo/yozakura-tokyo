@@ -1,6 +1,8 @@
 import { TRACK, ARM, STAIRS, GATE } from "./access.mjs";
 // Coordinates here are lateral X and distance along the road (-world Z).
 const radius = 0.24;
+export const WALK_SPEED = 4.2,
+  SPRINT_SPEED = 10.8;
 export function barrier(group, x, z, width, depth) {
   group.userData.barriers.push({
     x,
@@ -79,12 +81,14 @@ export function stepWalk(
   length,
   blocks,
   access,
+  sprint = false,
 ) {
   const magnitude = Math.hypot(forward, right);
   if (!magnitude) return { x, d, travel: 0 };
   // Bound the step to stop even at narrow fences on slow frames.
-  const n = Math.max(1, Math.ceil((dt * 3.3) / 0.08)),
-    pace = (dt * 3.3) / (n * magnitude);
+  const travel = dt * (sprint ? SPRINT_SPEED : WALK_SPEED);
+  const n = Math.max(1, Math.ceil(travel / 0.08)),
+    pace = travel / (n * magnitude);
   const dx = (right * Math.cos(yaw) - forward * Math.sin(yaw)) * pace;
   const dd = (forward * Math.cos(yaw) + right * Math.sin(yaw)) * pace;
   const start = x,

@@ -14,8 +14,8 @@ import { homesBuilder } from "./homes.js";
 import { interiors } from "./interiors.js";
 import { makeShrine } from "./shrine.js";
 import { landmarks } from "./landmarks.js";
-import { controls } from "./input.js";
-import { barrier, stepWalk, walkHeight } from "./walk.mjs";
+import { controls, sprintHeld } from "./input.js";
+import { barrier, stepWalk, walkHeight, SPRINT_SPEED } from "./walk.mjs";
 import { createRoute, site } from "./route.mjs";
 import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
@@ -3311,7 +3311,14 @@ function tick(ms) {
   const t = elapsed;
   const forward = Number(keys.has("KeyW")) - Number(keys.has("KeyS"));
   const right = Number(keys.has("KeyD")) - Number(keys.has("KeyA"));
-  trainSeconds = nextTrain(trainSeconds, dt, lateral, distance);
+  const sprint = sprintHeld(keys);
+  trainSeconds = nextTrain(
+    trainSeconds,
+    dt,
+    lateral,
+    distance,
+    sprint && (forward || right) ? SPRINT_SPEED : 0,
+  );
   const crossing = railFrame(trainSeconds ?? -1);
   const access = {
     train: crossing,
@@ -3327,10 +3334,12 @@ function tick(ms) {
     length,
     blocks,
     access,
+    sprint,
   );
   lateral = next.x;
   distance = next.d;
-  phase += next.travel * 2.73;
+  // Longer strides keep the camera sway slow even on a fast pass through town.
+  phase += next.travel * (sprint ? 1.22 : 2.18);
   groundLift = T.MathUtils.lerp(
     groundLift,
     walkHeight(lateral, distance),

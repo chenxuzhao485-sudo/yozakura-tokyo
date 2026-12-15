@@ -29,10 +29,11 @@ export function railFrame(seconds) {
   return { seconds: t, trainX, green, raised, pass: green && raised === 1 };
 }
 
-export function nextTrain(t, dt, x, d) {
+export function nextTrain(t, dt, x, d, speed = 0) {
   const gap = Math.abs(d - TRACK);
   if (gap > 88) return null;
-  if (t === null) return gap < 23.5 ? -1 : null;
+  // Give a runner time to see the warning and the arms descend.
+  if (t === null) return gap < Math.max(23.5, speed * 5.5) ? -1 : null;
   const next = t + dt;
   // Never start a new warning while somebody is crossing. The raised platform
   // is separate from the road and remains accessible throughout the cycle.
