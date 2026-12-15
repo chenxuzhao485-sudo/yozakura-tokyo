@@ -1702,7 +1702,7 @@ const drinkPrint = labels.map((name, i) => {
     c.font = "bold 29px Yu Mincho, serif";
     c.fillText(name, 128, 68);
     c.font = "bold 9px sans-serif";
-    c.fillText("TOKYO   •   350ml", 128, 88);
+    c.fillText("YOZAKURA   •   350ml", 128, 88);
     c.fillStyle = g;
     c.fillRect(0, 0, 256, 128);
   });
@@ -2031,11 +2031,11 @@ const length = 2400,
   blocks = new Map();
 const districts = [
   "萤川住宅街",
-  "稻荷参道",
+  "绯铃参道",
   "夕凪小站",
-  "昭和商店街",
-  "隅田旧町",
-  "新桥高架",
+  "琥珀商店街",
+  "星汐旧町",
+  "云庭高架",
   "星港大道",
   "中央环线",
   "天穹塔区",
