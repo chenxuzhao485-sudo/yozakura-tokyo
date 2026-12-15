@@ -7,7 +7,7 @@ const cyclePort = site(3, 1, "cycle-port", 4.24, -33, 9.66);
 const chunk = () => ({ userData: { sites: [cyclePort, park()] } });
 test("site IDs and read-only snapshots survive street regeneration", () => {
   const loaded = new Map([[0, chunk()]]);
-  const { api, update } = createRoute(2400, loaded);
+  const { api, update } = createRoute(648, loaded);
   update(20, "萤川住宅街", 0, 0.11);
   const first = api.nearby();
   assert.deepEqual(
@@ -30,7 +30,7 @@ test("site IDs and read-only snapshots survive street regeneration", () => {
   assert.deepEqual(api.nearby(), first);
 });
 test("movement in both directions and turning the camera notify once per change", () => {
-  const { api, update } = createRoute(2400, new Map());
+  const { api, update } = createRoute(648, new Map());
   update(0, "A", 0, 0.11);
   const seen = [];
   const off = api.subscribe((s) => seen.push([s.metres, s.yaw]));
