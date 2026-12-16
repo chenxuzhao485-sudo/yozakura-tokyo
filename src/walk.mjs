@@ -1,6 +1,7 @@
 import { TRACK, ARM, STAIRS, GATE } from "./access.mjs";
 import { ENTRY, terminalFloor, aboard } from "./boarding.mjs";
 // Coordinates here are lateral X and distance along the road (-world Z).
+import { spaces, interiorHeight } from "./places/layout.mjs";
 const radius = 0.24;
 export const WALK_SPEED = 4.2,
   SPRINT_SPEED = 10.8;
@@ -46,7 +47,17 @@ export function canStand(x, d, length, blocks, access) {
     for (const site of userData.sites) {
       if (site.x * x <= 0) continue;
       const offset = Math.abs(d - site.metres);
-      if (site.kind === "station") {
+      const plan = spaces[site.id];
+      if (plan) {
+        const local = u - plan.front;
+        if (
+          offset < plan.half - radius - 0.12 &&
+          local < plan.depth - radius - 0.13 &&
+          (Math.abs(local) > 0.37 ||
+            offset < plan.opening * 0.5 - radius - 0.04)
+        )
+          inside = true;
+      } else if (site.kind === "station") {
         if (
           (x < 6.52 && Math.abs(d - STAIRS) < 1.105) ||
           (x >= 6.52 && x < 48.95 && d > 228.58 && d < 233.84)
@@ -116,5 +127,5 @@ export function walkHeight(x, d) {
     const ramp = (start, run) => Math.min(1, Math.max(0, (u - start) / run));
     return 0.06 + 1.45 * ramp(7.32, 3.5) + 0.72 * ramp(17.91, 1.29);
   }
-  return Math.abs(x) > 3.1 ? 0.056 : 0;
+  return Math.abs(x) > 3.1 ? interiorHeight(x, d) : 0;
 }

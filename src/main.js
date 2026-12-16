@@ -3455,12 +3455,14 @@ function updateRain(t) {
     const height = ((y + 12) % 12) - 0.28;
     // Hide only the drops beneath the roof. Rain stays visible through the glazing.
     const underRoof =
-      distance > 610 &&
-      Math.hypot(
-        positions.getX(i) + lateral,
-        positions.getZ(i) - distance + CABIN,
-      ) < 13.56 &&
-      height < 7;
+      (height < 3.2 &&
+        sheltered(positions.getX(i) + lateral, distance - positions.getZ(i))) ||
+      (distance > 610 &&
+        Math.hypot(
+          positions.getX(i) + lateral,
+          positions.getZ(i) - distance + CABIN,
+        ) < 13.56 &&
+        height < 7);
     positions.setY(i, underRoof ? -1 : height);
     positions.setY(i + 1, underRoof ? -1 : height - 0.14 - (i % 13) * 0.008);
   }
@@ -3502,6 +3504,15 @@ if (PREVIEW)
     trainSeconds = time;
     boarding = d > ENTRY - 11 ? 1 : 0;
     groundLift = walkHeight(x, d);
+    stream(d);
+    return Array.from(
+      blocks.values(),
+      ({ userData: { centre, sites, barriers } }) => ({
+        centre,
+        sites,
+        barriers,
+      }),
+    ).filter((chunk) => Math.abs(chunk.centre - d) < 55);
   };
 const room = interiors({
   part,
@@ -3547,12 +3558,18 @@ const residence = homesBuilder({
   breeze,
   glow,
 });
+import { sheltered } from "./places/layout.mjs";
+import points from "./interaction_points.json";
+import { interactionIndex } from "./interactions.mjs";
 const route = createRoute(length, blocks);
 const districtAt = (d) => districts[districtIndex(d)];
 stream(distance);
 route.update(distance, districtAt(distance), yaw, pitch, lateral);
-window.eternalBloom = route.api;
-window.yozakura = route.api; // Retain the v1 read-only integration.
+window.eternalBloom = Object.freeze({
+  ...route.api,
+  interactions: interactionIndex(points),
+});
+window.yozakura = window.eternalBloom;
 let previous = 0;
 function tick(ms) {
   const dt = Math.min(0.16, (ms - previous) * 0.001);
@@ -3686,9 +3703,10 @@ function tick(ms) {
       a + 0.44 * t,
     );
     tmp.scale.setScalar(
-      distance > 570 &&
-        Math.hypot(tmp.position.x, tmp.position.z + CABIN) < 5.5 &&
-        tmp.position.y < 6
+      (tmp.position.y < 3.2 && sheltered(tmp.position.x, -tmp.position.z)) ||
+        (distance > 570 &&
+          Math.hypot(tmp.position.x, tmp.position.z + CABIN) < 5.5 &&
+          tmp.position.y < 6)
         ? 0
         : r,
     );

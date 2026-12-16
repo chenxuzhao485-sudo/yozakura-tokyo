@@ -28,3 +28,37 @@ export const spaces = Object.fromEntries(
     ];
   }),
 );
+// Six-metre cells keep checks for individual raindrops and petals local.
+const rows = new Map();
+for (const plan of Object.values(spaces)) {
+  for (
+    let i = Math.floor((plan.metres - plan.half) / 6);
+    i <= Math.floor((plan.metres + plan.half) / 6);
+    i++
+  ) {
+    if (!rows.has(i)) rows.set(i, []);
+    rows.get(i).push(plan);
+  }
+}
+const empty = [];
+export function sheltered(x, d) {
+  for (const plan of rows.get(Math.floor(d / 6)) ?? empty) {
+    const u = plan.side * x - plan.front;
+    if (u > 0 && u < plan.depth && Math.abs(d - plan.metres) < plan.half)
+      return true;
+  }
+  return false;
+}
+export function interiorHeight(x, d) {
+  for (const plan of rows.get(Math.floor(d / 6)) ?? empty) {
+    const u = plan.side * x - plan.front,
+      v = Math.abs(d - plan.metres);
+    if (v > plan.half || u > plan.depth) continue;
+    if (u >= -0.1) return plan.floor;
+    if (v < plan.opening / 2 + 0.24) {
+      const t = 1 + u / (plan.use === "home" ? 0.98 : 0.42);
+      if (t > 0) return 0.056 + (plan.floor - 0.056) * t;
+    }
+  }
+  return 0.056;
+}
