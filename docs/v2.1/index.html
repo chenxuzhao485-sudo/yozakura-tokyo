@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>永夜花期 · V2.1 现场对照</title><link rel="icon" href="../../src/eternal-bloom.png">
+<style>
+*{box-sizing:border-box}body{background:#100e16;color:#f5ebe8;font:15px/1.7 'Segoe UI','Microsoft YaHei',sans-serif;margin:34px auto 70px;width:min(1140px,92vw)}
+header,nav,.label{display:flex;align-items:center;gap:16px}header img{width:55px;border-radius:24%}h1,h2{font:normal 29px/1.45 SimSun,serif;letter-spacing:.14em;margin:0}
+header a{margin-left:auto;border-radius:6px;color:#271721;background:#ffc7d2;padding:8px 20px}a{color:#efb9ca;text-decoration:none}nav{padding:22px 0;border-bottom:1px solid #433743;flex-wrap:wrap}
+small,span{color:#c9a0ab;letter-spacing:.17em}small{font-size:10px}
+h2{font-size:23px;margin:34px 0 14px}p{color:#cfbfca}#tabs{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:18px}button{color:#cfbfca;background:#241f2c;border:1px solid #473a4b;padding:7px 12px;border-radius:5px;font:inherit;cursor:pointer}
+button[aria-pressed=true],button:hover{background:#f6bfd0;color:#321e2a}
+#pair{position:relative;aspect-ratio:1140/720;overflow:hidden;border-radius:8px;--cut:42%}
+#pair img,#pair input{position:absolute;inset:0;width:100%;height:100%;margin:0}#old{clip-path:inset(0 calc(100% - var(--cut)) 0 0)}#pair input{opacity:0;cursor:ew-resize;z-index:2}
+#pair:focus-within{outline:2px solid #ffc4cb}#pair i{position:absolute;background:#ffe6ef;left:var(--cut);width:2px;height:100%}i:after{content:'↔';position:absolute;top:48%;left:-16px;width:34px;text-align:center;border-radius:50%;background:#ffe6ef;color:#211526;line-height:34px}
+.label{justify-content:space-between;padding-top:10px}.gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(310px,100%),1fr));gap:18px}
+.photo img{border-radius:7px;width:100%;display:block;margin-bottom:6px}.photo:hover{filter:brightness(1.18)}table{width:100%;font-variant-numeric:tabular-nums;text-align:right;border-collapse:collapse}td,th{border-bottom:1px solid #453443;padding:7px}th{color:#e6acbf}.stats{overflow:auto}
+</style>
+<header><img src="../../src/eternal-bloom.png" alt=""><div><h1>永夜花期</h1><small>ETERNAL BLOOM　/　V2.1</small></div><a href="../../index.html">进入游戏 →</a></header>
+<nav><a href="#pair">前后对比</a><a href="#indoors">室内</a><a href="#details">近景</a><a href="#performance">实测</a><a href="points.csv">90 个坐标 ↓</a><a href="../../src/interaction_points.json">JSON</a></nav>
+<h2>沿街实景对照</h2><p>拖动分界线，左侧为 V2.0，右侧为 V2.1。点击下方版本号查看原图。</p>
+<div id="tabs"></div>
+<div id="pair"><img id="current" alt="升级后"><img id="old" alt="升级前"><i></i><input aria-label="显示升级前画面的比例" type="range" min="0" max="100" value="42"></div>
+<div class="label"><a id="left">V2.0 ↗</a><span id="place"></span><a id="right">V2.1 ↗</a></div>
+<h2 id="indoors">可进入的空间</h2>
+<p>从街道正对敞开的门走入。装配间与数据中心开放到玻璃隔断前。点击照片查看大图。</p>
+<div class="gallery"><a class="photo" href="views/inside-home.jpg"><img loading="lazy" alt="庭院住宅" src="views/inside-home.jpg"><div>庭院住宅　↗</div></a>
+<a class="photo" href="views/inside-study.jpg"><img loading="lazy" alt="书房住宅" src="views/inside-study.jpg"><div>书房住宅　↗</div></a>
+<a class="photo" href="views/inside-books.jpg"><img loading="lazy" alt="旧书店" src="views/inside-books.jpg"><div>旧书店　↗</div></a>
+<a class="photo" href="views/inside-hall.jpg"><img loading="lazy" alt="政务接待厅" src="views/inside-hall.jpg"><div>政务接待厅　↗</div></a>
+<a class="photo" href="views/inside-bakery.jpg"><img loading="lazy" alt="面包店" src="views/inside-bakery.jpg"><div>面包店　↗</div></a>
+<a class="photo" href="views/inside-ramen.jpg"><img loading="lazy" alt="拉面店" src="views/inside-ramen.jpg"><div>拉面店　↗</div></a>
+<a class="photo" href="views/inside-flowers.jpg"><img loading="lazy" alt="花店" src="views/inside-flowers.jpg"><div>花店　↗</div></a>
+<a class="photo" href="views/inside-tavern.jpg"><img loading="lazy" alt="居酒屋" src="views/inside-tavern.jpg"><div>居酒屋　↗</div></a>
+<a class="photo" href="views/inside-archive.jpg"><img loading="lazy" alt="档案馆" src="views/inside-archive.jpg"><div>档案馆　↗</div></a>
+<a class="photo" href="views/inside-factory.jpg"><img loading="lazy" alt="装配观察廊" src="views/inside-factory.jpg"><div>装配观察廊　↗</div></a>
+<a class="photo" href="views/inside-data.jpg"><img loading="lazy" alt="数据观察廊" src="views/inside-data.jpg"><div>数据观察廊　↗</div></a>
+<a class="photo" href="views/inside-soba.jpg"><img loading="lazy" alt="荞麦面店" src="views/inside-soba.jpg"><div>荞麦面店　↗</div></a>
+<a class="photo" href="views/inside-fruit.jpg"><img loading="lazy" alt="青果店" src="views/inside-fruit.jpg"><div>青果店　↗</div></a></div>
+<h2 id="details">细部观察</h2><div class="gallery"><a class="photo" href="views/detail-stairs.jpg"><img loading="lazy" alt="参道石阶" src="views/detail-stairs.jpg"><div>参道石阶　↗</div></a>
+<a class="photo" href="views/detail-balcony.jpg"><img loading="lazy" alt="二层阳台" src="views/detail-balcony.jpg"><div>二层阳台　↗</div></a>
+<a class="photo" href="views/detail-window.jpg"><img loading="lazy" alt="书店门窗" src="views/detail-window.jpg"><div>书店门窗　↗</div></a>
+<a class="photo" href="views/detail-rail.jpg"><img loading="lazy" alt="台阶扶栏" src="views/detail-rail.jpg"><div>台阶扶栏　↗</div></a>
+<a class="photo" href="views/detail-ema.jpg"><img loading="lazy" alt="神社绘马架" src="views/detail-ema.jpg"><div>神社绘马架　↗</div></a>
+<a class="photo" href="views/detail-sill.jpg"><img loading="lazy" alt="玄关与门槛" src="views/detail-sill.jpg"><div>玄关与门槛　↗</div></a></div>
+<h2 id="performance">离线渲染实测</h2>
+<p>Edge · WebGL 2 · 960 × 600。11 个机位等权平均，含反射和后处理。绘制调用增加 1.73%，三角形增加 0.07%。数据表示渲染工作量，未测硬件帧率。</p>
+<div class="stats"><table><thead><tr><th>里程 m</th><th>调用 V2.0</th><th>调用 V2.1</th><th>三角形 V2.0</th><th>三角形 V2.1</th></tr></thead><tbody>
+<tr><td>0</td><td>848</td><td>828</td><td>3240806</td><td>3373278</td></tr>
+<tr><td>52</td><td>272</td><td>270</td><td>1829866</td><td>1757302</td></tr>
+<tr><td>155</td><td>783</td><td>786</td><td>2594450</td><td>2585666</td></tr>
+<tr><td>230</td><td>754</td><td>755</td><td>2570276</td><td>2557674</td></tr>
+<tr><td>322</td><td>528</td><td>557</td><td>2323466</td><td>2288520</td></tr>
+<tr><td>385</td><td>366</td><td>405</td><td>1822150</td><td>1801488</td></tr>
+<tr><td>441</td><td>378</td><td>404</td><td>1252980</td><td>1268812</td></tr>
+<tr><td>485</td><td>430</td><td>445</td><td>1217630</td><td>1237346</td></tr>
+<tr><td>551</td><td>400</td><td>400</td><td>1043708</td><td>1038888</td></tr>
+<tr><td>613</td><td>298</td><td>298</td><td>771658</td><td>771610</td></tr>
+<tr><td>644</td><td>217</td><td>217</td><td>531290</td><td>531434</td></tr>
+</tbody></table></div>
+<script>
+const el=id=>document.getElementById(id);
+for(const [key,title,d] of [["home","庭院住宅","11.4"],["books","旧书店","97.8"],["hall","政务接待厅","419.2"],["ema","神社绘马架","49.9"],["bakery","面包店","22.2"],["ramen","拉面店","8.8"],["flowers","花店","292.2"],["tavern","居酒屋","324.6"],["archive","档案馆","430"],["factory","装配观察廊","473.2"],["data","数据观察廊","516.4"],["study","书房住宅","30.4"]]){
+const btn=document.createElement("button");btn.textContent=title;
+btn.onclick=()=>{for(const item of el("tabs").children)item.setAttribute('aria-pressed',item===btn);
+el('old').src=el('left').href='views/before-'+key+'.jpg';
+el('current').src=el('right').href='views/after-'+key+'.jpg';
+el('place').textContent=d+' m · '+title;
+};el('tabs').append(btn)
+}
+el('tabs').firstChild.click();document.querySelector('input').oninput=e=>el('pair').style.setProperty('--cut',e.target.value+'%')
+</script></html>

@@ -1,0 +1,91 @@
+id,locationId,type,x,y,z,rotationX,rotationY,rotationZ,interactionRadius,visibility,enabled,storyFlag,description
+R001-threshold,R001,interact,8.51,1.45,-11.4,0,-1.570796,0,1.65,true,false,,R001 / threshold
+R001-mail,R001,read,4.29,1.11,-10.306,0,-1.570796,0,1.65,true,false,,R001 / mail
+R001-garden,R001,inspect,6.53,0.72,-13.86,0,-1.570796,0,1.65,true,false,,R001 / garden
+R001-window,R001,inspect,8.39,1.46,-13.64,0,-1.570796,0,1.65,true,false,,R001 / window
+R001-table,R001,collect,11,0.79,-13.19,0,-1.570796,0,1.65,true,false,,R001 / table
+R001-photo,R001,inspect,14.24,1.39,-10.77,0,-1.570796,0,1.65,true,false,,R001 / photo
+R001-study,R001,read,13.98,1.2,-12.05,0,-1.570796,0,1.65,true,false,,R001 / study
+R009-periodicals,R009,read,3.74,1.1,-95.49,0,-1.570796,0,1.65,true,false,,R009 / periodicals
+R009-shelf,R009,inspect,9.97,1.45,-97.8,0,-1.570796,0,1.65,true,false,,R009 / shelf
+R009-reading,R009,read,8.14,1,-99.52,0,-1.570796,0,1.65,true,false,,R009 / reading
+R009-till,R009,dialogue,7.02,1.2,-95.69,0,-1.570796,0,1.65,true,false,,R009 / till
+R009-window,R009,inspect,4.54,1.12,-100.1,0,-1.570796,0,1.65,true,false,,R009 / window
+R009-public-board,R009,read,4.33,1.67,-100.26,0,-1.570796,0,1.65,true,false,,R009 / public board
+R009-speaker,R009,inspect,4.25,2.36,-100.26,0,-1.570796,0,1.65,true,false,,R009 / speaker
+L039-counter,L039,dialogue,-11.85,1.37,-420.84,0,1.570796,0,1.65,true,false,,L039 / counter
+L039-kiosk,L039,terminal,-10.19,1.64,-422.18,0,1.570796,0,1.65,true,false,,L039 / kiosk
+L039-screen,L039,inspect,-14.52,1.77,-419.2,0,1.570796,0,3.37,true,false,,L039 / screen
+L039-file,L039,read,-12.1,1.3,-418.17,0,1.570796,0,1.65,true,false,,L039 / file
+L039-passage,L039,interact,-13.75,1.37,-415.71,0,1.570796,0,1.65,true,false,,L039 / passage
+L039-records,L039,inspect,-12.05,1.23,-420.25,0,1.570796,0,1.65,true,false,,L039 / records
+L003-porch,L003,interact,-8.12,1.48,-30.4,0,1.570796,0,1.65,true,false,,L003 / porch
+L003-research-table,L003,read,-10.46,1.22,-33.26,0,1.570796,0,1.65,true,false,,L003 / research table
+L003-paper-file,L003,collect,-14,1.21,-29.72,0,1.570796,0,1.65,true,false,,L003 / paper file
+L001-order,L001,dialogue,-7.23,1.39,-8.8,0,1.570796,0,1.65,true,false,,L001 / order
+L001-bowl,L001,inspect,-7.58,1.31,-10.4,0,1.570796,0,1.65,true,false,,L001 / bowl
+R002-display,R002,inspect,5.83,1.25,-19.61,0,-1.570796,0,1.65,true,false,,R002 / display
+R002-cash,R002,dialogue,8.03,1.51,-20.51,0,-1.570796,0,1.65,true,false,,R002 / cash
+R002-bread,R002,inspect,8.34,1.15,-24.28,0,-1.570796,0,1.65,true,false,,R002 / bread
+L005-ema,L005,read,-13.48,2.58,-48.34,0,3.141593,0,1.49,true,false,,L005 / ema
+L005-special-ema,L005,inspect,-13.9,3.17,-48.34,0,3.141593,0,1.46,true,false,,L005 / special ema
+L005-basin,L005,interact,-13.9,2.24,-55.43,0,0,0,1.68,true,false,,L005 / basin
+L005-offering,L005,interact,-22.93,3.2,-52,0,1.570796,0,1.65,true,false,,L005 / offering
+L005-worship,L005,trigger,-21.49,3.78,-52,0,1.570796,0,1.65,true,false,,L005 / worship
+L005-notice,L005,read,-16.84,2.85,-48.78,0,3.141593,0,1.53,true,false,,L005 / notice
+R021-display,R021,inspect,16.5,3.09,-232.81,0,0,0,1.84,true,false,,R021 / display
+R021-timetable,R021,read,9.1,2.27,-228.36,0,3.141593,0,1.98,true,false,,R021 / timetable
+R021-waiting,R021,dialogue,15.82,2.24,-229.31,0,3.141593,0,1.83,true,false,,R021 / waiting
+R021-relay,R021,interact,14.19,1.01,-229.72,0,3.141593,0,1.79,false,false,,R021 / relay
+R021-notice,R021,read,20.6,2.27,-228.36,0,3.141593,0,1.87,true,false,,R021 / notice
+R021-umbrella,R021,collect,10.78,1.58,-229.52,0,3.141593,0,1.54,true,false,,R021 / umbrella
+R027-stand,R027,inspect,4.28,1.04,-289.68,0,-1.570796,0,1.65,true,false,,R027 / stand
+R027-cash,R027,dialogue,7.74,1.56,-290.7,0,-1.570796,0,1.65,true,false,,R027 / cash
+R027-shelf,R027,inspect,9,1.19,-288.72,0,3.14,0,1.65,true,false,,R027 / shelf
+R027-bouquet,R027,collect,8.74,1.56,-294.3,0,-1.570796,0,1.65,true,false,,R027 / bouquet
+R027-notice,R027,read,4.51,1.69,-290.36,0,-1.570796,0,1.65,true,false,,R027 / notice
+R027-speaker,R027,inspect,4.43,2.37,-290.36,0,-1.570796,0,1.65,true,false,,R027 / speaker
+L028-menu,L028,read,-6.25,1.83,-296.56,0,3.14,0,1.74,true,false,,L028 / menu
+L028-kitchen,L028,inspect,-10.61,1.22,-300.13,0,1.570796,0,1.65,true,false,,L028 / kitchen
+L028-counter,L028,dialogue,-6.87,1.26,-300.4,0,1.570796,0,1.65,true,false,,L028 / counter
+R028-dispatch,R028,inspect,8.17,1.24,-304.89,0,-1.570796,0,1.65,true,false,,R028 / dispatch
+R028-cash,R028,dialogue,7.85,1.4,-301.5,0,-1.570796,0,1.65,true,false,,R028 / cash
+R030-table,R030,dialogue,6.08,1.07,-322.2,0,-1.570796,0,1.65,true,false,,R030 / table
+R030-bottles,R030,inspect,10.78,1.85,-325.81,0,-1.570796,0,1.92,true,false,,R030 / bottles
+R030-bar,R030,interact,8.06,1.32,-324.61,0,-1.570796,0,1.65,true,false,,R030 / bar
+R030-paper,R030,read,4.39,1.69,-322.76,0,-1.570796,0,1.65,true,false,,R030 / paper
+R030-stock,R030,inspect,10.7,1.51,-322.59,0,-1.570796,0,2.03,true,false,,R030 / stock
+L036-west,L036,inspect,-3,1.51,-386.8,0,1.570796,0,1.65,true,false,,L036 / west
+L036-east,L036,inspect,3,1.51,-386.8,0,-1.57,0,1.65,true,false,,L036 / east
+L036-water,L036,inspect,-3.36,1.08,-369.8,0,1.570796,0,1.65,true,false,,L036 / water
+L036-socket,L036,interact,3.37,0.67,-399.4,0,-1.57,0,1.74,false,false,,L036 / socket
+R038-scan,R038,trigger,0,1.53,-409.68,0,0,0,1.57,true,false,,R038 / scan
+R038-reader,R038,terminal,3.157,1.41,-409.77,0,0,0,1.51,true,false,,R038 / reader
+L040-cartridge,L040,read,-6.66,1.72,-427.92,0,1.570796,0,1.65,true,false,,L040 / cartridge
+L040-search,L040,terminal,-10.57,1.58,-430,0,1.570796,0,1.65,true,false,,L040 / search
+L040-records,L040,inspect,-9.92,1.61,-432.2,0,1.570796,0,1.65,true,false,,L040 / records
+L044-observation,L044,inspect,-8.88,1.65,-473.2,0,1.570796,0,1.65,true,false,,L044 / observation
+L044-panel,L044,terminal,-7.86,1.61,-474.88,0,1.570796,0,1.65,true,false,,L044 / panel
+L044-platform,L044,inspect,-9.89,1.15,-474.77,0,1.570796,0,2.34,true,false,,L044 / platform
+L044-rail,L044,inspect,-9.89,0.95,-473.2,0,1.570796,0,2.4,true,false,,L044 / rail
+L044-lab-door,L044,interact,-7.47,1.51,-477.3,0,0,0,1.65,true,false,,L044 / lab door
+L044-maintenance,L044,interact,-7.76,1.62,-470.68,0,1.570796,0,1.65,true,false,,L044 / maintenance
+L044-service-track,L044,inspect,-9.88,0.94,-471.58,0,1.570796,0,2.41,true,false,,L044 / service track
+L048-console,L048,terminal,-6.55,1.62,-518.08,0,1.570796,0,1.65,true,false,,L048 / console
+L048-rack,L048,inspect,-8.9,1.61,-519.26,0,1.570796,0,2.26,true,false,,L048 / rack
+L048-observation,L048,inspect,-8.93,1.68,-516.4,0,1.570796,0,2.28,true,false,,L048 / observation
+L048-experiment,L048,read,-6.59,1.65,-513.88,0,1.570796,0,1.65,true,false,,L048 / experiment
+L048-clearance,L048,terminal,-6.16,1.57,-520.36,0,0,0,1.69,true,false,,L048 / clearance
+L048-event,L048,trigger,-5.74,1.53,-516.4,0,1.570796,0,1.65,true,false,,L048 / event
+L057-arrival,L057,trigger,-2.62,1.62,-613.6,0,1.570796,0,1.65,true,false,,L057 / arrival
+R060-terrace,R060,inspect,7.91,1.58,-646,0,0,0,1.8,true,false,,R060 / terrace
+C061-boarding,C061,interact,0,1.62,-639.8,0,0,0,1.64,true,false,,C061 / boarding
+C061-panel,C061,terminal,2.39,1.65,-639.324,0,0,0,1.58,true,false,,C061 / panel
+C061-transfer,C061,trigger,0,1.82,-646.47,0,0,0,1.88,true,false,,C061 / transfer
+L049-registry,L049,inspect,-5.88,1.88,-529.28,0,1.570796,0,2.88,true,false,,L049 / registry
+L041-star-display,L041,inspect,-7.73,1.84,-440.8,0,1.570796,0,4.2,true,false,,L041 / star display
+L029-display-case,L029,inspect,-4.93,1.3,-311.2,0,1.570796,0,1.8,true,false,,L029 / display case
+L030-tea-window,L030,inspect,-4.66,1.43,-322,0,1.570796,0,1.62,true,false,,L030 / tea window
+R029-flower-window,R029,inspect,4.55,1.3,-313.8,0,-1.570796,0,1.86,true,false,,R029 / flower window
+L031-menu-window,L031,inspect,-4.88,1.21,-332.8,0,1.570796,0,1.82,true,false,,L031 / menu window
+R031-goods,R031,inspect,5.12,1.24,-335.4,0,-1.570796,0,1.88,true,false,,R031 / goods
