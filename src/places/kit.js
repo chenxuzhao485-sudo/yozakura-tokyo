@@ -80,7 +80,12 @@ export function kit(api, root, plan) {
     C(u, y + 0.148, v, 0.095, 0.14, gilt);
     C(u, y, v, r, 0.223, amber, lit);
     for (let a of sides) C(u, y + a * 0.113, v, r + 0.032, 0.03, timber);
-    light(u, y - 0.19, v);
+    light(
+      u,
+      y - 0.19,
+      v,
+      ["ramen", "soba", "tavern"].includes(plan.use) ? 2.45 : 5.2,
+    );
   };
   const desk = (u, v, d, l, y = 0.78, c = timber) => {
     block(u, v, d, l);
@@ -180,6 +185,29 @@ export function shell(k) {
     frame = civic ? 0x515c6a : 0x543427,
     wall = civic ? 0x818c9b : 0xe4caa2;
   const rail = civic ? polished : cedar;
+  if (["books", "flowers", "tavern", "soba", "fruit"].includes(k.use)) {
+    const v = k.use === "books" ? -2.461 : 1.84;
+    B(-0.174, 1.514, v, 0.093, 0.746, 0.926, frame, rail);
+    for (let i = -1; i <= 1; i++) {
+      const t = v + i * 0.276,
+        y = 1.559 + 0.042 * Math.sin(i * 2);
+      B(-0.229, y, t, 0.019, 0.479, 0.248, i ? milk : 0xb5ad86);
+      B(-0.242, y + 0.171, t, 0.011, 0.04, 0.176, ink);
+      for (let j = 0; j < 6; j++)
+        B(
+          -0.242,
+          y + 0.09 - j * 0.046,
+          t,
+          0.014,
+          0.01,
+          j % 3 ? 0.193 : 0.128,
+          timber,
+        );
+    }
+    B(-0.199, 2.193, v, 0.203, 0.337, 0.49, ink);
+    for (let j = -3; j <= 3; j++)
+      B(-0.312, 2.192 + j * 0.039, v, 0.033, 0.012, 0.398, 0x999486, polished);
+  }
   B(
     D / 2,
     -0.078,
@@ -201,7 +229,7 @@ export function shell(k) {
       B(D / 2, y, (h - 0.09) * a, D, 0.185, 0.087, frame, rail);
     const span = h - w / 2,
       v = a * (w / 2 + span / 2),
-      sill = k.use === "home" ? 0.64 : civic ? 0.14 : 0.315;
+      sill = f > 0.3 ? 0.64 : civic ? 0.14 : k.use === "bakery" ? 0.119 : 0.315;
     block(0, v, 0.27, span);
     B(0, sill / 2, v, 0.224, sill, span, frame, rail);
     B(0, 2.63, v, 0.28, 0.5, span, wall, lime);
@@ -240,7 +268,7 @@ export function shell(k) {
     B(u, 2.728, 0, 0.11, 0.153, h * 2, frame, rail);
     if (civic) B(u, 2.642, 0, 0.047, 0.018, h * 1.8, 0xffedd5, lit);
   }
-  const steps = k.use === "home" ? 3 : 1;
+  const steps = f > 0.3 ? 3 : 1;
   for (let i = 0; i < steps; i++) {
     const height = 0.05 + (f - 0.05) * (1 - i / steps);
     B(

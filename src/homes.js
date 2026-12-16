@@ -130,6 +130,52 @@ export function homesBuilder({
       roof = tile[style],
       dark = 0x25242c;
     const gate = door * (half - 1.443);
+    // Three families of side elevations, chosen once by parcel, clear of the gate.
+    const wing = (i + (s > 0 ? 1 : 0)) % 3;
+    const vSide = -door * (half - 0.762);
+    if (wing === 0) {
+      for (let a of [-1, 1]) {
+        B(
+          x - 1.687,
+          1.176,
+          vSide + a * 0.719,
+          0.109,
+          2.278,
+          0.108,
+          wood,
+          cedar,
+        );
+        B(x - 0.879, 2.333, vSide + a * 0.719, 1.93, 0.159, 0.119, wood, cedar);
+      }
+      for (let j = 0; j < 8; j++)
+        B(x - j * 0.246, 2.414, vSide, 0.097, 0.085, 1.821, wood, cedar);
+      B(x - 0.994, 0.287, vSide, 1.374, 0.123, 1.118, wood, cedar);
+    } else if (wing === 1) {
+      B(x - 0.479, 1.413, vSide, 1.094, 2.742, 1.433, wall, lime);
+      B(x - 0.587, 2.836, vSide, 1.53, 0.14, 1.748, roof, solid, [
+        0,
+        0,
+        s * 0.196,
+      ]);
+      for (let j = 0; j < 7; j++)
+        B(
+          x - 1.061,
+          1.529,
+          vSide + (j - 3) * 0.15,
+          0.113,
+          1.726,
+          0.059,
+          wood,
+          cedar,
+        );
+    } else {
+      B(x - 0.271, 0.678, vSide, 0.633, 0.834, 1.121, 0xb4b1a9);
+      for (let j = 0; j < 12; j++)
+        B(x - 0.605, 0.386 + j * 0.054, vSide, 0.042, 0.018, 0.916, dark);
+      for (let a of [-1, 1])
+        B(x - 0.272, 0.177, vSide + a * 0.426, 0.571, 0.25, 0.104, dark);
+      B(x - 0.128, 1.784, vSide + 0.425, 0.123, 1.46, 0.072, 0x887765);
+    }
     const layer = style === 2 || style === 4;
     const seed = Math.abs(i * 3 + (s + 1) * 2);
     function roofline(start, mid, H, depth, W, rise, across, flat = false) {

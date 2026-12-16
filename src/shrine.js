@@ -2,6 +2,18 @@ import * as T from "three";
 const smooth = new T.SphereGeometry(0.5, 18, 12),
   cone = new T.ConeGeometry(0.5, 1, 12),
   hood = new T.CylinderGeometry(0.11, 0.54, 1, 4);
+const votive = new T.ExtrudeGeometry(
+  new T.Shape(
+    [
+      [-0.5, -0.36],
+      [0.5, -0.36],
+      [0.5, 0.19],
+      [0, 0.42],
+      [-0.5, 0.19],
+    ].map((p) => new T.Vector2(...p)),
+  ),
+  { depth: 0.073, bevelThickness: 0.012, bevelSize: 0.012, bevelSegments: 2 },
+);
 // Coordinates are distance into the shrine from the road centre, height and transverse offset.
 export function makeShrine(
   {
@@ -300,7 +312,9 @@ export function makeShrine(
     }
     for (let j = 0; j < 8; j++) {
       const u = 5.6 + j * 2.851,
-        v = a * (5.77 + (j % 3) * 1.74);
+        v =
+          a *
+          (j >= 2 && j <= 5 ? 9.21 + (j % 2) * 1.12 : 7.47 + (j % 3) * 1.02);
       tree(s * u, z + v, j === 2 || j === 6);
       for (let k = 0; k < 12; k++)
         part(
@@ -377,42 +391,64 @@ export function makeShrine(
   for (let a of [-1, 1])
     B(13.9 + a * 1.1, 2.52, 3.73, 0.124, 2.12, 0.143, wood);
   B(13.9, 3.608, 3.73, 2.67, 0.132, 0.654, black);
-  for (let j = 0; j < 3; j++) {
-    rail(
-      [12.83, 2.579 + j * 0.385, 3.73],
-      [14.98, 2.579 + j * 0.385, 3.73],
-      0.021,
-      rope,
-    );
-    for (let i = 0; i < 9; i++) {
-      let u = 12.958 + i * 0.237,
-        h = 2.417 + j * 0.385 + Math.sin(i * 17 + j) * 0.033;
-      B(u, h, 3.73, 0.208, 0.159, 0.039, i % 3 ? 0xce9157 : 0x9d6038, solid, [
-        0.08,
-        0,
-        0.12 * Math.sin(i + j),
-      ]);
-      for (let a of [-1, 1])
+  for (let j = 0; j < 2; j++) {
+    const y = 2.574 + j * 0.604;
+    rail([12.83, y + 0.221, 3.73], [14.98, y + 0.221, 3.73], 0.024, rope);
+    for (let i = -2; i <= 2; i++) {
+      const u = 13.9 + i * 0.417,
+        h = y + 0.024 * Math.sin(i * 7 + j);
+      const special = i === 0 && j === 1,
+        span = special ? 0.387 : 0.293;
+      part(
+        votive,
+        ...p(u, h, 3.677),
+        span,
+        span,
+        span,
+        i === 0 ? 0xe7bd83 : i % 2 ? 0xa96b44 : 0xc78b51,
+        solid,
+        [0, 0, 0.048 * Math.sin(i + j)],
+      );
+      for (let a of [-1, 1]) {
         bar(
-          [u, h + 0.126, 3.713],
-          [u + a * 0.104, h + 0.066, 3.713],
-          0.03,
-          rope,
+          [u, h + 0.081, 3.705],
+          [u + a * 0.058, y + 0.224, 3.73],
+          0.013,
+          special ? red : rope,
         );
-      for (let n = -1; n <= 1; n++)
-        B(
-          u + n * 0.041,
-          h - 0.013,
-          3.705,
+        bar(
+          [u + a * 0.153, h - 0.081, 3.71],
+          [u + a * 0.153, h + 0.086, 3.71],
           0.009,
-          0.048 + Math.sin(n + i) * 0.022,
-          0.007,
-          wood,
+          brass,
         );
-      C(u, h + 0.112, 3.73, 0.019, 0.127, red);
+      }
+      O(u, h + 0.068, 3.666, 0.033, 0.033, 0.02, black);
+      if (special)
+        for (let t = 0; t < 5; t++)
+          O(
+            u + 0.041 * Math.cos(t * 1.257),
+            h - 0.026 + 0.041 * Math.sin(t * 1.257),
+            3.661,
+            0.042,
+            0.042,
+            0.009,
+            red,
+          );
     }
   }
+  B(13.9, 3.485, 3.61, 2.02, 0.033, 0.043, 0xffcf88, lit);
+  lamp(...p(13.92, 3.4, 3.24), 0xffb66b, 1.1, 2.04);
   obstacle(13.9, 3.73, 2.3, 0.35);
+  B(16.84, 2.805, 3.33, 1.14, 1.067, 0.132, wood);
+  for (let a of [-1, 1]) {
+    B(16.84 + a * 0.492, 2.11, 3.33, 0.096, 1.19, 0.09, wood);
+    B(16.84 + a * 0.244, 2.791, 3.253, 0.439, 0.772, 0.026, cream);
+    for (let n = 0; n < 5; n++)
+      B(16.84 + a * 0.244, 3.019 - n * 0.087, 3.231, 0.302, 0.022, 0.026, tile);
+  }
+  B(16.84, 3.386, 3.33, 1.32, 0.116, 0.53, tile);
+  obstacle(16.84, 3.33, 1.135, 0.27);
   // Open worship hall. Lower swept eaves extend past the veranda.
   for (let i = 0; i < 4; i++) {
     const h = 1.53 + 0.175 * (i + 1);

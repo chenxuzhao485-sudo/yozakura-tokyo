@@ -336,6 +336,25 @@ export function districtsArt({
     }
 
     if (i === 21) {
+      // Pair a public departure board with a maintenance recess below the bench.
+      box(16.5, 3.086, -232.87, 2.78, 0.67, 0.11, dark);
+      for (let a of both) {
+        C(16.5 + a, 3.619, -232.87, 0.043, 0.477, 0x596363);
+        sign(
+          16.5,
+          3.09,
+          -232.87 + a * 0.063,
+          "各停   23:08    23:26",
+          "#141c23",
+          "#ffd197",
+          2.619,
+          0.492,
+          a > 0 ? 0 : Math.PI,
+        );
+      }
+      box(14.189, 1.013, -229.54, 0.491, 0.27, 0.34, 0x46423b);
+      for (let j = 0; j < 6; j++)
+        box(14.09 + j * 0.036, 1.017, -229.723, 0.012, 0.131, 0.019, dark);
       const x = 10.78,
         v = -229.52;
       C(x, 1.012, v, 0.28, 0.458, 0x354453);
@@ -431,6 +450,7 @@ export function districtsArt({
       // Twin rows step up with the incline and recede into the courtyard.
       for (let a of both) {
         for (let j = 0; j < 6; j++) {
+          if (j === 4) continue;
           const u = 6.54 + j * 1.89,
             h = Math.min(1.51, 0.066 + Math.max(0, u - 7.48) * 0.412);
           const x = -u,
@@ -551,7 +571,7 @@ export function districtsArt({
       // Small garden returns, warm lamps and masonry courses facing the street.
       for (let [s, v, span] of i === 0
         ? [[1, 1.34, 3.5]]
-        : [[-1, -28.43, 3.48]]) {
+        : [[-1, -27.38, 2.38]]) {
         const x = s * 4.26;
         box(x, 0.984, v, 0.216, 1.93, span, 0xb19a7a);
         for (let j = 0; j < 3; j++)

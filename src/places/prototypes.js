@@ -237,6 +237,20 @@ export function home(k) {
       );
   }
   shelves(k, 5.842, 2.43, 1.815, 5);
+  if (k.use === "study") {
+    shelves(k, 5.761, -2.594, 2.32, 6);
+    desk(2.663, 2.278, 1.34, 2.075, 0.712);
+    stack(2.31, 0.72, 2.862, 6);
+    stack(2.29, 0.72, 2.329, 3);
+    seat(3.77, 2.178);
+    for (let j = 0; j < 9; j++)
+      B(1.307, 1.313, h - 0.314 - j * 0.172, 0.097, 2.621, 0.06, timber, cedar);
+    block(1.307, h - 0.993, 0.103, 1.527);
+    B(-0.564, 2.507, -2.616, 1.286, 0.132, 2.828, ink);
+    for (let j = 0; j < 12; j++)
+      B(-0.536, 1.478, -3.6 + j * 0.082, 0.06, 1.805, 0.036, 0x90613f, cedar);
+    block(-0.536, -3.149, 0.074, 0.97);
+  }
   pendant(2.496, -1.912, 2.17, 0.697);
   pendant(2.46, 2.162, 2.266);
   rect(2.935, 0.346, h - 0.575, 1.72, 0.649, 0.93, 0x746045, cedar);
@@ -393,8 +407,24 @@ export function office(k) {
   for (let a of sides)
     B(2.416, 0.025, a * 0.561, 2.71, 0.009, 0.026, gilt, lit);
 }
+import { market, bakery, eatery } from "./shops.js";
+import { archive, gallery } from "./labs.js";
 export function buildPrototype(k) {
-  k.metal = k.use === "office";
+  k.metal = ["office", "archive", "factory", "data"].includes(k.use);
   shell(k);
-  ({ home, books, office })[k.use](k);
+  ({
+    home,
+    study: home,
+    books,
+    office,
+    ramen: eatery,
+    soba: eatery,
+    tavern: eatery,
+    flowers: market,
+    fruit: market,
+    bakery,
+    archive,
+    factory: gallery,
+    data: gallery,
+  })[k.use](k);
 }

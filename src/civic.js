@@ -156,6 +156,24 @@ export function civic(
   } else if (type === 2) {
     // Flared observation drum and offset service lift.
     const y = H - 4.1;
+    if (i === 41 || i === 50 || i === 54) {
+      for (let a of [-1, 1]) {
+        const rise = y * (i === 50 ? 0.94 : 0.61);
+        B(6.18, rise / 2, a * 4.148, 5.51, rise, 1.625, slate);
+        for (let j = 0; j < 5; j++)
+          B(
+            3.331,
+            rise * 0.5,
+            a * (3.56 + j * 0.276),
+            0.336,
+            rise,
+            0.089,
+            bronze,
+            polished,
+          );
+        line([3.37, rise, a * 4.14], [5.26, y, a * 2.22], 0.357, ivory);
+      }
+    }
     B(8.6, y / 2, -1.85, 3.25, y, 4.45, steel);
     C(5.12, y / 2, 0, 5.36, y, slate);
     for (let a of [-1, 1]) {
@@ -220,7 +238,14 @@ export function civic(
     B(6.4, H / 2, 0, 9.17, H, 9.53, ink);
     for (let j = 0; j < n; j++) {
       const y = dy * (j + 0.5),
-        u = j % 2 ? 0.614 : 1.028;
+        u =
+          i === 48
+            ? 0.33 + j * 0.273
+            : i === 55
+              ? 0.71 + 0.66 * Math.cos(j * 0.87)
+              : j % 2
+                ? 0.614
+                : 1.028;
       for (let a of [-1, 1]) {
         B(u + 0.71, y, a * 2.78, 1.8, dy - 0.37, 4.26, steel, polished);
         for (let k = -4; k <= 4; k++)
