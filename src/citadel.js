@@ -47,6 +47,12 @@ export function makeCitadel({
           z = Math.cos(a),
           rot = [0, a, 0];
         const strip = (offset, h, w, H, d, c, m = solid) => {
+          // Do not extend foundation courses or buttresses into L039's public lobby.
+          if (inner && Math.min(j, n - j - 1) < 3 && offset > 0) {
+            if (offset === 3) return;
+            d = Math.min(d, 1.18);
+            offset = Math.min(offset, 0.74);
+          }
           let rad = radius + offset * r;
           box(
             x * rad,

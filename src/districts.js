@@ -547,13 +547,11 @@ export function districtsArt({
         if (k % 4 === 0) C(P[0], P[1] - 0.121, P[2], 0.078, 0.221, 0xa37c43);
       }
     }
-    if (i === 1 || i === 3 || i === 0) {
+    if (i === 3 || i === 0) {
       // Small garden returns, warm lamps and masonry courses facing the street.
       for (let [s, v, span] of i === 0
         ? [[1, 1.34, 3.5]]
-        : i === 1
-          ? [[1, -13.42, 3.78]]
-          : [[-1, -28.43, 3.48]]) {
+        : [[-1, -28.43, 3.48]]) {
         const x = s * 4.26;
         box(x, 0.984, v, 0.216, 1.93, span, 0xb19a7a);
         for (let j = 0; j < 3; j++)

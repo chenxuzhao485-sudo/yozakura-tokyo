@@ -2809,13 +2809,42 @@ const depot = depots({
   sign,
   glass,
 });
-function city(s, z, t) {
+import { spaces } from "./places/layout.mjs";
+import { kit } from "./places/kit.js";
+import { buildPrototype } from "./places/prototypes.js";
+const placeTools = {
+  part,
+  box,
+  beam,
+  solid,
+  lit,
+  cedar,
+  lime,
+  polished,
+  glass,
+  lamp,
+  shade,
+  barrier,
+  sign,
+  ball,
+  spray,
+  flowerMat,
+  leafMat,
+  lantern,
+  breadTray,
+};
+function city(s, z, t, plan) {
   const index = Math.round(-z / 10.8),
     lot = parcelAt(index, s),
     front = Math.abs(lot[1]);
   const lift = depot(s, z, index, front) || 0;
   const x = front + 1.23;
-  const theme = halls(s, front, z, index, lift);
+  const theme = plan
+    ? ["administration", "archive", "command", "industry", "data"].indexOf(
+        lot[3],
+      )
+    : halls(s, front, z, index, lift);
+  if (plan) buildPrototype(kit(placeTools, root, plan));
   const color = [0xf6cb8a, 0xa5cfea, 0x85d7e5, 0xff8345, 0x74cebb][theme];
   const base = lift + 3.18;
   const rise =
@@ -2825,7 +2854,7 @@ function city(s, z, t) {
         ? 7.1 + (index % 4)
         : (index < 43 ? 16 : 13 + 25 * t * t) + ((index * 7 + s * 3) % 10);
   const h = base + rise;
-  barrier(root, s * (x - 0.53), z, 1.54, 10.75);
+  if (!plan) barrier(root, s * (x - 0.53), z, 1.54, 10.75);
   if (lift) {
     box(s * (front + 6.9), lift - 0.14, z, 10.41, 0.38, 10.37, steel);
     for (let a of [-1, 1])
@@ -2959,13 +2988,17 @@ function buildBlock(n) {
         continue;
       }
 
+      const plan = spaces[(s < 0 ? "L" : "R") + String(i).padStart(3, "0")];
       if (i >= 39) {
-        const entry = city(s, p, t);
+        const entry = city(s, p, t, plan);
         mark(entry.kind, entry.front, 9.57);
         continue;
       }
       const trade = business(i, s);
-      if (trade) {
+      if (plan) {
+        buildPrototype(kit(placeTools, root, plan));
+        mark(trade ? "shop" : "house", plan.front, plan.half * 2 + 0.14);
+      } else if (trade) {
         const front = storefront(
           s,
           p,
