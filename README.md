@@ -2,7 +2,9 @@
 
 # 永夜花期 · Eternal Bloom
 
-本地 V2.1。[查看前后对照与室内实拍](docs/v2.1/index.html)。用浏览器打开 `Eternal-Bloom.html`，从源码构建时打开 `index.html`。两者均可离线运行。
+**V2.1**　[进入永夜花期](https://chenxuzhao485-sudo.github.io/yozakura-tokyo/)　·　[查看前后对照与室内实拍](https://chenxuzhao485-sudo.github.io/yozakura-tokyo/docs/v2.1/)
+
+下载仓库根目录的 `index.html`，即可用支持 WebGL 2 的浏览器离线游玩。
 
 异星文明接管这座城后，核心区的太空电梯已伸入云层。外围的拉面铺仍在深夜开灯。你带着哥哥留下的令牌，沿着雨后的老街走向天穹塔。
 
