@@ -1,11 +1,11 @@
 # 沿线地点与行程接口
 
-游戏脚本加载后可通过 `window.yozakura` 读取第 1 版接口。它只提供观察数据，道口和桥门由游戏内部控制，接口不允许外部写入令牌或开关状态。剧情进度将来应独立于场景对象保存。
+游戏脚本加载后可通过 `window.eternalBloom` 读取第 1 版接口（原 window.yozakura 仍可用）。它只提供观察数据，道口和桥门由游戏内部控制，接口不允许外部写入令牌或开关状态。剧情进度将来应独立于场景对象保存。
 
 ## 读取位置和地点
 
 ```js
-const walk = window.yozakura
+const walk = window.eternalBloom
 const state = walk.getState()
 const nearby = walk.nearby(15)
 
@@ -44,13 +44,13 @@ unsubscribe()
 | L039 | 419.2 | administration | 政务接待厅 |
 | L041 | 440.8 | command | 指挥中心 |
 | L044 | 473.2 | industry | 军工装配间 |
-| R044 | 475.8 | warehouse | 输送装卸间 |
-| L045 | 484.0 | warehouse | 托盘货仓 |
-| L046 | 494.8 | warehouse | 储罐库 |
+| R044 | 475.8 | command | 指挥中心和输送装卸间 |
+| L045 | 484.0 | data | 数据中心和托盘货仓 |
+| L046 | 494.8 | industry | 军工装配间和储罐库 |
 | C061 | 639.8 | elevator | 太空电梯地面入口 |
 
 其他类别包括 `house`、`archive`、`data` 和 `plaza`。道口、桥和大门的位置分别取左栏、左侧桥栏和右侧读卡柱。站台只在入口登记一次。街段随行走动态载入或卸载，返回时同一地块保留编号。后续编写剧情请引用编号，并在重排街区时检查对应关系。
 
 夕凪站已改为横向站台。旧版 `R022` 至 `R026` 不再是站台分段，旧版 `tower` 已按机构用途细分。未来接入剧情时，角色持有的密钥应由游戏状态提供。现版开局默认携带哥哥的有效令牌，读取与通行逻辑见 `src/access.mjs`。
 
-运行 `node --test tests/route.test.mjs tests/walk.test.mjs tests/access.test.mjs` 检查地点查询、重新载入、订阅和退订，以及移动、碰撞、道口联动和密钥门。
+运行 `node --test tests/route.test.mjs tests/walk.test.mjs tests/access.test.mjs tests/parcels.test.mjs` 检查地点查询、重新载入、订阅和退订，以及移动、碰撞、道口联动和密钥门。

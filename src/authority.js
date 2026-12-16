@@ -112,7 +112,22 @@ export function institutions({
         }),
       }),
   );
-  return function hall(s, x, z, index) {
+  const seal = new T.MeshBasicMaterial({
+    map: texture(512, 216, (c) => {
+      c.fillStyle = "#161928";
+      c.fillRect(0, 0, 512, 216);
+      c.fillStyle = "#b59872";
+      c.fillRect(19, 22, 4, 171);
+      c.fillRect(42, 85, 424, 2);
+      c.font = "22px monospace";
+      c.fillText("IX  /  RESTRICTED     00-01", 44, 61);
+      c.fillStyle = "#98b3be";
+      c.fillText("REGISTRY     CLOSED", 44, 127);
+      c.fillStyle = "#ffcca1";
+      c.fillText("ACCESS       ACTIVE", 44, 172);
+    }),
+  });
+  return function hall(s, x, z, index, lift = 0) {
     // Paired lots are individually assigned to different civic functions.
     const theme = (
       s < 0
@@ -121,7 +136,7 @@ export function institutions({
     )[index - 39];
     const hue = [0xffc682, 0xa5cfea, 0x7ce0f3, 0xff7347, 0x77e6bf][theme];
     const rot = [0, (-s * Math.PI) / 2, 0];
-    const p = (u, h, v) => [s * (x + u), h, z + s * v];
+    const p = (u, h, v) => [s * (x + u), h + lift, z + s * v];
     const B = (u, h, v, W, H, D, c, m = solid, r) =>
       box(...p(u, h, v), W, H, D, c, m, r);
     const C = (u, h, v, r, H, c, m = solid) =>
@@ -164,6 +179,58 @@ export function institutions({
       B(2.763, 1.62, a * 4.771, 5.62, 2.878, 0.096, dark);
       B(2.874, 0.239, a * 4.66, 5.689, 0.042, 0.051, hue, lit);
       B(-0.059, 1.584 + a * 1.374, 0, 0.166, 0.061, 9.552, steel);
+    }
+    // The central observation room and the first archive each have a secondary
+    // work area behind the street-facing exhibits.
+    if (index === 41 && s < 0) {
+      for (let j = -4; j <= 4; j++) {
+        const a = j * 0.284;
+        const v = Math.sin(a) * 3.71,
+          u = 4.82 - 0.91 * (1 - Math.cos(a));
+        B(u, 1.114, v, 0.64, 0.144, 0.861, steel, polished, [0, -a * 0.24, 0]);
+        B(u, 1.33, v, 0.15, 0.45, 0.113, bronze);
+        data(u - 0.148, 1.58, v, 0.715, 0.409, j % 2 ? 1 : 2);
+        C(u - 0.41, 0.49, v, 0.084, 0.63, steel);
+        C(u - 0.41, 0.798, v, 0.39, 0.089, dark);
+      }
+    }
+    if (index === 49 && s < 0) {
+      // Back of the extraction head. Only visible through the archive gallery.
+      B(1.369, 1.878, 2.08, 0.16, 0.401, 0.87, dark, polished);
+      part(plane, ...p(1.281, 1.878, 2.08), 0.8, 0.334, 1, 0xffffff, seal, rot);
+    }
+    if (theme === 1 && !lift) {
+      B(1.592, 2.64, 0, 0.161, 0.157, 9.16, steel);
+      const v = ((index % 5) - 2) * 1.041;
+      B(1.58, 1.871, v, 0.26, 1.45, 0.229, bronze);
+      B(1.91, 1.385, v, 0.816, 0.097, 0.66, steel);
+      for (let k = 0; k < 3; k++)
+        B(
+          1.89,
+          1.5 + k * 0.127,
+          v,
+          0.589,
+          0.101,
+          0.562,
+          k === 1 ? bronze : dark,
+        );
+    }
+    if (theme === 3) {
+      for (let a of [-1, 1]) {
+        for (let j = 0; j < 5; j++)
+          B(
+            3.71,
+            1.89 + j * 0.155,
+            a * 4.31,
+            2.97,
+            0.085,
+            0.08,
+            steel,
+            polished,
+          );
+        B(1.38, 1.23, a * 4.01, 0.46, 1.97, 0.58, dark);
+        data(1.138, 1.51, a * 4.01, 0.448, 0.702, 1);
+      }
     }
     if (theme === 0) {
       // Reception dais, the six-part seal on a fluted wall, queue rails.

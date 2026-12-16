@@ -1,5 +1,7 @@
 import { glassworks } from "./glass.js";
 import { institutions } from "./authority.js";
+import { civic } from "./civic.js";
+import { parcelAt, districtIndex } from "./parcels.mjs";
 import { depots } from "./warehouse.js";
 import { makeCitadel, moat } from "./citadel.js";
 import {
@@ -13,6 +15,7 @@ import {
 import { railway } from "./railway.js";
 import { homesBuilder } from "./homes.js";
 import { interiors } from "./interiors.js";
+import { shopfront } from "./shopfront.js";
 import { breadTray } from "./bakery.js";
 import { makeShrine } from "./shrine.js";
 import { landmarks } from "./landmarks.js";
@@ -35,6 +38,9 @@ const gl = new T.WebGLRenderer({
 });
 const scene = new T.Scene(),
   cam = new T.PerspectiveCamera(65, 1, 0.055, 970);
+// Layer 1 carries visual detail too small for the lower resolution
+// reflection pass. Reflector retains layer 0, including actual lamps.
+cam.layers.enable(1);
 const V = T.Vector3,
   pi = Math.PI,
   { sin, cos } = Math;
@@ -102,6 +108,10 @@ const sky = new T.Mesh(
  float fire=.009/r+exp(-r*6.)*(.12+f*.55)+ring*.42+exp(-abs(p.y)*620.-abs(p.x)*8.)+exp(-abs(p.x)*680.-abs(p.y)*18.);
  col+=vec3(1.,.066,.084)*energy*fire*(.45+1.5*f)*max(.0,-d.z);
  col+=vec3(1.,.82,.63)*exp(-r*115.)*5.*max(.0,-d.z);
+ // Seen above the torii from the road, away from the red nova.
+ float moon=distance(d,normalize(vec3(-1.,.74,-.296)));
+ float disc=1.-smoothstep(.047,.05,moon);
+ col+=vec3(.64,.76,1.)*(disc*(1.61+.24*fbm(d.xy*294.))+.24*exp(-moon*11.)+.18*exp(-moon*23.))*(1.24-f*.67);
  col+=vec3(.74,.019,.018)*nova;
  gl_FragColor=vec4(col,1.);
  #include <colorspace_fragment>
@@ -169,13 +179,21 @@ if(((abs(p.x)>3.51||metres>moat.x) && radius>moat.y && radius<moat.z) || (metres
  vec3 r=texture2D(tDiffuse,tex+chop*vec2(.31,1.47)).rgb;
  float wave=sin(3.7*p.x+1.34*clockTime+3.2*sin(1.6*p.y+t)+chop.x*91.);
  float foam=pow(max(wave,0.),6.)*(.5+chop.y*9.)*(1.-smoothstep(8.,36.,vUv.w));
- gl_FragColor=vec4(vec3(.006,.021,.042)+r*(.31+.35*incidence+chop.y*2.)+foam*vec3(.046,.069,.087),1.);
+ float depth=metres>649.?13.9-abs(p.x):min(min(radius-moat.y,moat.z-radius),abs(p.x)-3.51);
+ float bank=1.-smoothstep(.05,2.35,depth);
+ float fres=pow(1.-clamp(cameraPosition.y/max(.01,length(vec3(eye,cameraPosition.y))),0.,1.),3.);
+ float caustic=.5+.5*sin(9.*depth+chop.y*91.-clockTime*.91);
+ vec3 bed=mix(vec3(.013,.032,.046),vec3(.054,.064,.069),caustic);
+ vec3 water=mix(vec3(.005,.018,.038),bed,bank*.83);
+ gl_FragColor=vec4(water+r*(.22+.56*fres+chop.y*1.7)*(1.-bank*.35)+foam*vec3(.04,.067,.09),1.);
  #include <colorspace_fragment>
  return;
 }
 vec3 fine=texture2D(grain,p*.29).rgb;
-float patchy=texture2D(grain,p*.003).g*.6+texture2D(grain,p*.014).r*.4;
-float wet=smoothstep(.35,.67,patchy);
+// Broad, irregular low points surrounded by coarse, damp stone.
+vec2 runoff=p*vec2(.71,.34)+vec2(.37*sin(p.y*.71),.14*sin(p.x*3.));
+float patchy=texture2D(grain,runoff/512.).r*.5+texture2D(grain,runoff/192.).b*.29+texture2D(grain,p*.016).g*.21;
+float wet=smoothstep(.322,.655,patchy);
 vec2 uv=vUv.xy/vUv.w+(fine.rg-.5)*vec2(.018,.115)*(1.05-.94*wet);
 vec3 mirror=texture2D(tDiffuse,uv).rgb;
 float grit=.32+fine.b*1.03;
@@ -189,7 +207,28 @@ float pool = smoothstep(2.68,2.95,abs(p.x));
 wet = clamp(wet + .21*rub + .48*pool,0.,1.);
 tar *= 1.-.39*pool-.11*rub;
 float far=smoothstep(12.,123.,vUv.w);
-gl_FragColor=vec4(mix(tar+mirror*(.14+wet*.53)*grit+vec3(.17,.008,.01)*nova,vec3(.043,.065,.15),far),1.);
+if((metres<95.2|| (metres>=289.6 && metres<354.))&&abs(p.x)<3.02) {
+ float row=floor(metres/.52);
+ vec2 tile=vec2(p.x/.83+fract(sin(row*72.)*14.33),metres/.52);
+ vec2 seam=abs(fract(tile+.5)-.5);
+ vec2 aa=max(fwidth(tile),vec2(.001));
+ float grout=max(1.-smoothstep(.003,.01+aa.x,seam.x),1.-smoothstep(.006,.015+aa.y,seam.y));
+ grout*=1.-smoothstep(8.,32.,vUv.w);
+ float tone=fract(sin(dot(floor(tile),vec2(21.75,73.6)))*147.58);
+ tar=mix(tar,vec3(.034,.031,.034)*(.6+.6*tone)*grit,.89)*(1.-.71*grout);
+ wet=clamp(wet*.93+tone*.16,0.,1.);
+ mirror*=1.-.89*grout;
+}
+if(metres>=602.8 && abs(p.x)<3.05){
+ vec2 courses=vec2((p.x+3.)/.75,(metres-602.8)/1.2);
+ vec2 dist=abs(fract(courses+.5)-.5);
+ vec2 seam=1.-smoothstep(vec2(.004),.009+fwidth(courses),dist);
+ float slab=fract(sin(dot(floor(courses),vec2(9.07,41.22)))*1883.7);
+ tar=vec3(.059,.079,.112)*(.83+.26*slab)*(.78+.24*grit)*(1.-max(seam.x,seam.y)*.57);
+ tar+=vec3(.127,.085,.055)*(1.-smoothstep(.015,.026,abs(abs(p.x)-1.526)));
+ wet=.5+.29*wet;
+}
+gl_FragColor=vec4(mix(tar+mirror*(.068+wet*.54)*mix(grit,1.,wet*.51)*(.42+.58*smoothstep(.65,6.,vUv.w))+vec3(.17,.008,.01)*nova,vec3(.043,.065,.15),far),1.);
 #include <colorspace_fragment>
 }`;
 let root = scene;
@@ -217,6 +256,7 @@ function glow(x, y, z, color, size, opacity = 0.6, parent = root) {
       depthWrite: false,
     }),
   );
+  if (parent.userData.lights) s.layers.set(1);
   s.scale.set(size, size, 1);
   s.position.set(x, y, z);
   parent.add(s);
@@ -281,10 +321,33 @@ function part(geo, x, y, z, w, h, d, color, mat = solid, rotation) {
 function bake() {
   for (const { geo, mat, items } of batches.values()) {
     const mesh = new T.InstancedMesh(geo, mat, items.length);
+    if (root.userData.lights && !mat.transparent && !geo.userData.unique) {
+      // Order a batch only at creation. Shorten the active prefix at distance
+      // without regenerating buffers or dropping small pieces from close views.
+      const major = [],
+        secondary = [],
+        detail = [];
+      for (const item of items) {
+        const size = item[0].getMaxScaleOnAxis();
+        (size > 0.81 ? major : size > 0.27 ? secondary : detail).push(item);
+      }
+      if (detail.length + secondary.length) {
+        mesh.userData.levels = [
+          items.length,
+          major.length + secondary.length,
+          major.length,
+        ];
+        items.length = 0;
+        for (const list of [major, secondary, detail])
+          for (const item of list) items.push(item);
+        if (!major.length && !secondary.length) mesh.layers.set(1);
+      }
+    }
     items.forEach(([m, c], i) => {
       mesh.setMatrixAt(i, m);
       mesh.setColorAt(i, c);
     });
+    if (mesh.userData.levels) mesh.computeBoundingSphere();
     root.add(mesh);
   }
   batches.clear();
@@ -365,6 +428,7 @@ function sign(x, y, z, text, bg, fg, w, h, angle = 0) {
   const panel = new T.Mesh(new T.PlaneGeometry(w, h), signs.get(key));
   panel.position.set(x, y, z);
   panel.rotation.y = angle;
+  panel.layers.set(1);
   root.add(panel);
 }
 
@@ -667,7 +731,8 @@ function rearLot(s, z, i) {
 }
 
 const tubeSection = new T.CylinderGeometry(0.5, 0.5, 1, 12, 1, true);
-const polished = new T.MeshPhongMaterial({ specular: 0x6b7791, shininess: 33 });
+import { surfaces } from "./surfaces.js";
+const { cedar, lime, alloy: polished } = surfaces(scene, texture);
 function tube(a, b, width, color, mat = polished) {
   const v = new V(...a),
     d = new V(...b).sub(v),
@@ -1086,13 +1151,56 @@ function shade(x, z, w, h, y = 0.046) {
 }
 const cap = new T.CylinderGeometry(0.1, 0.68, 0.39, 4);
 function river(z) {
+  const inner = z < -395,
+    joint = inner ? 0x95a7b7 : 0xae793d;
   for (let s of [-1, 1]) {
+    const x = s * 3.58;
+    box(s * 1.76, -0.217, z, 3.53, 0.422, 10.8, steel);
+    for (let j = 0; j < 12; j++) {
+      const v = z - 4.95 + j * 0.9;
+      box(3.04 * s, 0.039, v, 0.716, 0.074, 0.889, j % 2 ? 0x615058 : 0x62575b);
+      box(2.68 * s, 0.038, v, 0.032, 0.022, 0.884, joint, polished);
+      if (j % 3 === 0)
+        box(s * 3.3, 0.114, v, 0.064, 0.021, 0.678, inner ? ice : gold, lit);
+    }
+    part(roundBase, x, -0.546, z + 4.91, 1.16, 1.77, 1.16, 0x494c54);
+    part(roundBase, x, 0.23, z + 4.91, 1.31, 0.139, 1.31, steel);
+    for (let a of [-1, 1]) {
+      beam(
+        [x, 0.173, z + 4.91],
+        [x, 0.949, z + 4.91 + a * 1.19],
+        0.169,
+        steel,
+        polished,
+      );
+      box(x, 0.442, z + 4.91 + a * 0.44, 0.216, 0.394, 0.094, joint, polished);
+    }
+    for (let k = 0; k < 8; k++) {
+      const v = z - 4.725 + k * 1.35;
+      beam(
+        [x, 0.21, v - 0.675],
+        [x, 0.784, v + 0.675],
+        0.074,
+        inner ? steel : 0x6d332b,
+        polished,
+      );
+      for (let y of [0.26, 0.84])
+        part(cyl, x - s * 0.24, y, v, 0.067, 0.095, 0.067, joint, polished, [
+          0,
+          0,
+          pi / 2,
+        ]);
+    }
+    if (inner) box(s * 3.271, 1.172, z, 0.065, 0.034, 10.78, 0xb3d9e6, lit);
     for (let j = 0; j < 9; j++)
       box(s * 3.45, 0.6, z + j * 1.2 - 5, 0.123, 1.2, 0.123, ink);
     for (let j = 0; j < 3; j++)
       box(s * 3.45, 0.46 + j * 0.35, z, 0.16, 0.11, 10.8, 0xb23f30);
     box(s * 3.45, 1.31, z, 0.32, 0.15, 10.8, 0x342322);
-    lantern(s * 3.45, 1.65, z);
+    if (inner) {
+      box(s * 3.45, 1.58, z, 0.31, 0.522, 0.361, ink);
+      box(s * 3.45, 1.65, z, 0.321, 0.208, 0.373, 0xc7e5e8, lit);
+    } else lantern(s * 3.45, 1.65, z);
     for (let j of [-3.82, 0, 3.82]) {
       const x = s * 3.45,
         p = z + j;
@@ -1179,7 +1287,71 @@ function manhole(x, z) {
   ]);
 }
 const roundBase = new T.CylinderGeometry(0.5, 0.5, 1, 64);
+const petalArc = new T.TorusGeometry(1, 0.038, 8, 64);
+const plazaSeed = new T.OctahedronGeometry(0.5, 1);
 function plaza(s, z, i) {
+  if (i === 57) {
+    const u = s * 7.46;
+    barrier(root, u, z, 2.98, 2.75);
+    shade(u, z, 4.68, 4.68, 0.073);
+    for (let k = 0; k < 4; k++)
+      part(
+        roundBase,
+        u,
+        0.151 + k * 0.178,
+        z,
+        3.1 - 0.31 * k,
+        0.184,
+        3.1 - 0.31 * k,
+        k === 2 ? 0x958168 : steel,
+        polished,
+      );
+    for (let k = -2; k <= 2; k++) {
+      part(
+        petalArc,
+        u,
+        2.91,
+        z,
+        1.34,
+        2.27,
+        1.52,
+        k === 0 ? 0xffd3ab : k % 2 ? 0xb19975 : 0xacb9ce,
+        k === 0 ? lit : polished,
+        [0.11 * k, 0.67 * k, s * 0.36 * k, "YXZ"],
+      );
+    }
+    part(plazaSeed, u, 2.92, z, 0.91, 2.01, 0.916, 0xff98a7, lit, [
+      0,
+      0.48,
+      0.18 * s,
+    ]);
+    glow(u, 2.87, z, rose, 3.9, 0.43);
+    lamp(u, 1, z + 1.1, 0xffb6a2, 2.4, 8.2);
+  }
+  if (i <= 60) {
+    for (let k = -2; k <= 2; k++) {
+      box(
+        s * 5.964,
+        0.051,
+        z + k * 2.16,
+        5.64,
+        0.026,
+        0.033,
+        0x8b8685,
+        polished,
+      );
+      box(
+        s * 4.252,
+        0.052,
+        z + k * 2.16,
+        0.068,
+        0.028,
+        1.74,
+        k === 0 ? 0xe6c7a2 : steel,
+        k === 0 ? lit : polished,
+      );
+    }
+  }
   const x = 10 + (i - 56) * 0.62;
   for (let a = 0; a < 7; a++) {
     box(s * (x + a * 0.58), a * 0.13, z, 0.76, 0.18, 10.79, steel);
@@ -1541,7 +1713,10 @@ function stall(kind, s, face, z, order) {
   }
 }
 function storefront(s, z, upper, trade) {
-  const face = 4.72 + rand() * 0.9,
+  const lot = parcelAt(Math.round((2 - z - (s > 0 ? 2.6 : 0)) / 10.8), s);
+  // Consume the original draw to preserve the rear gardens' deterministic layout.
+  const fallbackFace = 4.72 + rand() * 0.9;
+  const face = lot ? Math.abs(lot[1]) + 0.46 : fallbackFace,
     X = (d) => s * (face + d),
     h = upper ? 5.55 : 3.18;
   barrier(root, X(-0.43), z, 0.73, 10.7);
@@ -1549,7 +1724,8 @@ function storefront(s, z, upper, trade) {
     trade === "soba"
       ? 0xdec799
       : pick([0xb49b84, 0xbfafa1, 0x88786f, 0x705048, 0x746255]);
-  const depth = 8 + rand() * 1.4;
+  const fallbackDepth = 8 + rand() * 1.4;
+  const depth = lot ? lot[2] + 0.25 : fallbackDepth;
   shade(X(-0.13), z, 4, depth + 1.2);
   box(X(5.1), h / 2, z, 1.8, h, depth, wall);
   if (upper) box(X(2.11), 4.22, z, 4.25, 2.64, depth, wall);
@@ -1582,67 +1758,59 @@ function storefront(s, z, upper, trade) {
   }
   box(X(2.9), 0.08, z, 6, 0.152, depth + 0.08, 0x63595b);
 
-  if (upper) {
-    if (trade === "soba" || trade === "sento")
-      box(X(-0.145), 4.21, z, 0.13, 2.61, depth - 0.1, wall);
-    else if (variant === 0 || variant === 3)
-      panel(variant === 0 ? 1 : 0, X(-0.155), 4.21, z, depth - 0.22, 2.55, [
-        0,
-        (-s * pi) / 2,
-        0,
-      ]);
-    else
-      detail(
-        X(-0.14),
-        4.21,
-        z,
-        depth - 0.22,
-        2.55,
-        (-s * pi) / 2,
-        rand() < 0.5 ? 0.005 : 0.505,
-        0.505,
-        0.49,
-        0.49,
+  shopfront(
+    { box, part, solid, lit, polished, sign, lantern, cedar, lime },
+    s,
+    face,
+    z,
+    h,
+    depth,
+    trade,
+    upper,
+    variant,
+  );
+  if (["bakery", "coffee", "fruit", "flowers"].includes(trade)) {
+    box(X(2.9), h + 0.11, z, 6.55, 0.25, depth + 0.48, 0x414351);
+    for (let a of [-1, 1])
+      box(
+        X(2.9),
+        h + 0.31,
+        z + a * (depth * 0.5 + 0.11),
+        6.56,
+        0.34,
+        0.19,
+        steel,
       );
-    if (
-      variant !== 0 &&
-      variant !== 3 &&
-      trade !== "soba" &&
-      trade !== "sento"
-    ) {
-      box(X(-0.46), 3.33, z, 0.98, 0.16, 7, ink);
-      box(X(-0.91), 4.09, z, 0.07, 0.07, 7, ink);
-      for (let j = -19; j <= 19; j++)
-        box(X(-0.92), 3.71, z + j * 0.18, 0.032, 0.76, 0.032, ink);
-    }
-  }
-  for (let a of [-1, 1]) {
-    const rot = [0, 0, -s * a * 0.39];
-    box(
-      X(3 + a * 1.98),
-      h + 0.72,
-      z,
-      4.34,
-      0.24,
-      depth + 1,
-      0x323044,
-      solid,
-      rot,
-    );
-    for (let j = -20; j <= 20; j++)
+    box(X(-0.281), h + 0.257, z, 0.341, 0.35, depth + 0.5, wood);
+  } else {
+    for (let a of [-1, 1]) {
+      const rot = [0, 0, -s * a * 0.39];
       box(
         X(3 + a * 1.98),
-        h + 0.858,
-        z + (j * (depth + 0.92)) / 40,
-        4.33,
-        0.11,
-        0.094,
-        0x555566,
+        h + 0.72,
+        z,
+        4.34,
+        0.24,
+        depth + 1,
+        0x323044,
         solid,
         rot,
       );
+      for (let j = -20; j <= 20; j++)
+        box(
+          X(3 + a * 1.98),
+          h + 0.858,
+          z + (j * (depth + 0.92)) / 40,
+          4.33,
+          0.11,
+          0.094,
+          0x555566,
+          solid,
+          rot,
+        );
+    }
+    box(X(3), h + 1.63, z, 0.42, 0.27, depth + 1.32, ink);
   }
-  box(X(3), h + 1.63, z, 0.42, 0.27, depth + 1.32, ink);
   box(X(-0.53), 2.88, z, 1.54, 0.14, depth + 0.6, ink, solid, [0, 0, s * 0.21]);
   for (let i = -21; i <= 21; i++)
     part(cyl, X(-0.53), 2.97, z + i * 0.21, 0.118, 1.55, 0.118, steel, solid, [
@@ -1921,7 +2089,7 @@ const drinkPrint = labels.map((name, i) => {
     c.font = "bold 29px Yu Mincho, serif";
     c.fillText(name, 128, 68);
     c.font = "bold 9px sans-serif";
-    c.fillText("YOZAKURA   •   350ml", 128, 88);
+    c.fillText("ETERNAL BLOOM  •  350ml", 128, 88);
     c.fillStyle = g;
     c.fillRect(0, 0, 256, 128);
   });
@@ -2343,9 +2511,19 @@ const blooms = texture(256, 256, (c) => {
         "#d2a2ac",
       ]);
       c.beginPath();
-      c.ellipse(r * 0.48, 0, r * 0.54, r * 0.34, 0, 0, pi * 2);
+      c.moveTo(0, 0);
+      c.bezierCurveTo(r * 0.34, -r * 0.43, r * 0.86, -r * 0.44, r, -r * 0.11);
+      c.lineTo(0.87 * r, 0);
+      c.lineTo(r, 0.11 * r);
+      c.bezierCurveTo(r * 0.82, r * 0.41, r * 0.38, r * 0.41, 0, 0);
       c.fill();
     }
+    c.fillStyle = "#cc6479";
+    c.beginPath();
+    c.arc(0, 0, r * 0.18, 0, 2 * pi);
+    c.fill();
+    c.fillStyle = "#ffedc0";
+    c.fillRect(-0.62, -0.62, 1.24, 1.24);
     c.restore();
   }
 });
@@ -2374,8 +2552,10 @@ for (const mat of [leafMat, flowerMat]) {
   };
 }
 function tree(x, z, pink = false) {
-  const crown = 1.9 + rand() * 1.33,
-    spread = 1.31 + rand() * 0.64;
+  const form = Math.abs(Math.round(x * 4 + z * 7)) % 4;
+  const crown = 1.9 + rand() * 1.33 + (form === 2 ? 0.53 : 0),
+    spread =
+      (1.31 + rand() * 0.64) * (form === 2 ? 0.82 : form === 1 ? 1.2 : 1);
   const lean = (rand() - 0.5) * 0.85,
     dir = rand() * pi;
   const origin = [x, 0.025, z],
@@ -2408,7 +2588,10 @@ function tree(x, z, pink = false) {
       const q = a + (k - 1) * 0.76 + rand() * 0.34;
       const end = [
         mid[0] + r * 0.73 * sin(q),
-        mid[1] + 0.35 + rand() * 1.21,
+        mid[1] +
+          0.35 +
+          rand() * 1.21 +
+          (form === 0 ? -0.48 * r : form === 2 ? 0.62 : 0),
         mid[2] + r * 0.73 * cos(q),
       ];
       limb(mid, end, 0.097, 2);
@@ -2417,7 +2600,7 @@ function tree(x, z, pink = false) {
           e = 0.15 + rand() * 0.86;
         const twig = [
           end[0] + cos(b) * e,
-          end[1] + rand() * 0.93 - e * 0.51,
+          end[1] + rand() * 0.93 - e * (form === 0 ? 0.98 : 0.51),
           end[2] + sin(b) * e,
         ];
         if (j < 2) limb(end, twig, 0.035, 2);
@@ -2597,9 +2780,7 @@ const trainSkin = new T.MeshBasicMaterial({ map: loadSheet(railUrl) });
 const railPanels = Array.from({ length: 4 }, (_, i) =>
   tileGeometry(new T.PlaneGeometry(), i, 1, 4),
 );
-function railFace(i, x, y, z, w, h, s = 1, tint = 0xffffff) {
-  part(railPanels[i], x, y, z, w, h, 1, tint, trainSkin, [0, (-s * pi) / 2, 0]);
-}
+import { carriage } from "./carriage.js";
 const glass = glassworks({ nova, grain, part });
 const halls = institutions({
   box,
@@ -2629,116 +2810,43 @@ const depot = depots({
   glass,
 });
 function city(s, z, t) {
-  const warehouse = depot(s, z, Math.round(-z / 10.8));
-  if (warehouse) return warehouse;
-  let h = 7 + Math.floor((rand() * 0.9 + 0.23) * t * 21) * 3,
-    x = 5.67 + rand() * 2.37 + (z > -427 ? 3.74 : 0);
-  const index = Math.round(-z / 10.8);
-  if (index === 39) h = s > 0 ? 19 : 28;
-  barrier(root, s * (x - 0.53), z, 1.54, 10.75);
-  let wall = pick([0x414354, 0x393d53, 0x46526a, 0x6f7580]);
-  box(s * (x + 5), (h + 3.18) * 0.5, z, 10, h - 3.18, 10.36, wall);
-  box(s * (x + 7.55), 1.59, z, 4.9, 3.18, 10.36, wall);
-  for (let dir of [-1, 1])
-    box(s * (x + 2.09), 1.58, z + dir * 4.951, 6.57, 3.16, 0.38, wall);
-  const theme = halls(s, x - 1.23, z, index);
+  const index = Math.round(-z / 10.8),
+    lot = parcelAt(index, s),
+    front = Math.abs(lot[1]);
+  const lift = depot(s, z, index, front) || 0;
+  const x = front + 1.23;
+  const theme = halls(s, front, z, index, lift);
   const color = [0xf6cb8a, 0xa5cfea, 0x85d7e5, 0xff8345, 0x74cebb][theme];
-  const base = 3.18,
-    height = h - base;
-  glass.record(s, s * (x - 0.604), z, h);
-  glass.wall(
-    s * (x - 0.604),
-    base + height / 2,
+  const base = lift + 3.18;
+  const rise =
+    theme === 3
+      ? 6.35 + (index % 3)
+      : lift
+        ? 7.1 + (index % 4)
+        : (index < 43 ? 16 : 13 + 25 * t * t) + ((index * 7 + s * 3) % 10);
+  const h = base + rise;
+  barrier(root, s * (x - 0.53), z, 1.54, 10.75);
+  if (lift) {
+    box(s * (front + 6.9), lift - 0.14, z, 10.41, 0.38, 10.37, steel);
+    for (let a of [-1, 1])
+      box(s * (front + 0.26), lift / 2, z + 4.94 * a, 0.48, lift, 0.39, steel);
+    box(s * (front + 5.6), lift, z, 11.53, 0.33, 10.41, steel);
+  }
+  box(s * (x + 7.55), lift + 1.59, z, 4.9, 3.18, 10.36, 0x495366);
+  for (let a of [-1, 1])
+    box(s * (x + 2.09), lift + 1.58, z + a * 4.951, 6.57, 3.16, 0.38, steel);
+  glass.record(s, s * front, z, h);
+  civic(
+    { box, part, beam, solid, polished, glass, lit },
+    s,
     z,
-    10.017,
-    height,
-    (-s * pi) / 2,
+    front,
+    base,
+    h,
+    theme,
+    index,
   );
-  for (let a of [-1, 1]) {
-    glass.wall(
-      s * (x + 4.701),
-      base + height / 2,
-      z + 5.206 * a,
-      10.62,
-      height,
-      a === 1 ? 0 : pi,
-    );
-    for (let j = 0; j <= 7; j++)
-      box(
-        s * (x - 0.56 + j * 1.496),
-        base + height / 2,
-        z + a * 5.251,
-        0.084,
-        height,
-        0.171,
-        j % 4 === 0 ? steel : ink,
-        polished,
-      );
-  }
-  const floors = Math.ceil(height / (theme === 0 ? 6.4 : 10.33)),
-    story = height / floors;
-  for (let k = 0; k < floors; k++) {
-    const mid = 3.18 + story * (k + 0.5);
-    for (let a of [-1, 1]) {
-      box(
-        s * (x + 4.684),
-        mid - story * 0.5,
-        z + a * 5.209,
-        10.639,
-        0.132,
-        0.165,
-        ink,
-      );
-      if (k % 3 === 0)
-        box(
-          s * (x + 4.684),
-          mid - story * 0.5 + 0.09,
-          z + a * 5.3,
-          10.639,
-          0.028,
-          0.065,
-          color,
-          lit,
-        );
-    }
-    box(s * (x - 0.52), mid - story * 0.5, z, 1.26, 0.3, 10.46, steel);
-    if (t > 0.36) {
-      for (let side of [-1, 1]) {
-        beam(
-          [s * (x - 1.03), mid - story * 0.5, z + side * 3.41],
-          [s * (x - 1.03), mid - story * 0.5 + 1.83, z + side * 4.87],
-          0.19,
-          steel,
-        );
-      }
-    }
-  }
-  for (let j = 0; j < 3; j++) {
-    const width = 8 - j * 2,
-      capHeight = h + 0.57 + j * 0.98;
-    box(s * (x + 4), capHeight, z, width, 1.08, width, steel);
-    box(
-      s * (x + 4),
-      capHeight + 0.48,
-      z,
-      width + 0.26,
-      0.13,
-      width + 0.34,
-      ink,
-    );
-  }
-  part(cyl, s * (x + 4), h + 4, z, 0.14, 4, 0.14, steel);
-  part(ball, s * (x + 4), h + 6, z, 0.27, 0.31, 0.27, rose, lit);
-  for (let k = -7; k <= 7; k++)
-    box(
-      s * (x - 0.65),
-      (h + 3.18) * 0.5,
-      z + k * 0.675,
-      0.077,
-      h - 3.18,
-      0.067,
-      0x293242,
-    );
+  if (lift) return { front, kind: lot[3] };
   // Deep shop thresholds cover the gap beneath the inset ground-floor glazing.
   for (let j = 0; j < 10; j++) {
     const p = z + (j - 4.5) * 0.966;
@@ -2759,11 +2867,6 @@ function city(s, z, t) {
     box(s * (x - 1.35), 1.653, z + j * 4.774, 0.04, 2.98, 0.038, steel);
   }
   shade(s * (x - 1.68), z, 2.24, 11, 0.042);
-  for (let j of [-1, 1]) {
-    box(s * (x - 0.55), h / 2, z + 5 * j, 1.2, h, 0.34, ink);
-    if (t > 0.45)
-      box(s * (x - 1.18), h / 2, z + 5 * j, 0.07, h, 0.098, color, lit);
-  }
   box(s * (x - 0.71), 3.36, z, 2.34, 0.28, 9.64, ink);
   box(s * (x - 1.89), 3.36, z, 0.076, 0.042, 9.61, color, lit);
   lamp(s * (x - 1.89), 3.14, z, color, 4, 17);
@@ -2772,6 +2875,29 @@ function city(s, z, t) {
     kind: ["administration", "archive", "command", "industry", "data"][theme],
   };
 }
+import { districtsArt } from "./districts.js";
+const decorate = districtsArt({
+  box,
+  beam,
+  part,
+  tube,
+  ball,
+  cyl,
+  lit,
+  solid,
+  polished,
+  lamp,
+  sign,
+  glow,
+  barrier,
+  shade,
+  leafMat,
+  flowerMat,
+  spray,
+  texture,
+  lantern,
+  glass,
+});
 function buildBlock(n) {
   seed = 1459 + n * 729;
   root = new T.Group();
@@ -2856,6 +2982,7 @@ function buildBlock(n) {
       if ((i === 12 && s < 0) || (i === 25 && s < 0) || (i === 31 && s > 0))
         bike(s, p - 2);
     }
+    decorate(i, root);
     if (i > 0 && i !== 22 && i % 3 === 1 && i < 39 && (i < 34 || i > 38))
       manhole(i % 2 ? -0.989 : 1.25, z + 3.17);
     if (i % 2 === 0 && i < 33) pole(i / 2);
@@ -2965,7 +3092,13 @@ function buildBlock(n) {
     petalsMesh.geometry,
     ...ceramics,
   ]);
-  root.userData.fine = root.children.filter((m) => fines.has(m.geometry));
+  root.userData.lod = root.children.filter(
+    (o) => o.userData.levels || o.isSprite || fines.has(o.geometry),
+  );
+  for (const mesh of root.userData.lod) {
+    mesh.userData.fitting = fines.has(mesh.geometry);
+    if (mesh.userData.fitting) mesh.layers.set(1);
+  }
   blocks.set(n, root);
   scene.add(root);
   root = scene;
@@ -3035,8 +3168,7 @@ function localTrain() {
   root = group;
   for (let i = 0; i < 3; i++) {
     const z = -13.22 * i;
-    box(0, 1.84, z, 2.82, 2.94, 12.89, 0x9dada9);
-    box(0, 3.36, z, 2.63, 0.23, 12.86, steel);
+    carriage({ box, part, lit, polished, cyl, beam }, z, i);
     box(0, 3.54, z, 1.55, 0.26, 4.91, 0xa2a4ad);
     box(0, 0.588, z, 2.67, 0.238, 12.49, ink);
     for (let a of [-1, 1]) {
@@ -3079,7 +3211,6 @@ function localTrain() {
     }
     if (i !== 2) box(0, 1.775, z - 6.593, 2.213, 2.821, 0.486, ink);
     for (let s of [-1, 1]) {
-      railFace(i % 2, s * 1.418, 1.94, z, 12.882, 2.739, -s);
       for (let k of [-1, 1]) {
         let p = z + 3.677 * k;
         box(s * 1.437, 1.87, p, 0.039, 2.25, 0.036, ink);
@@ -3163,6 +3294,8 @@ const drawTerminal = terminal({
 });
 let boarding = 0;
 const citadel = makeCitadel({
+  spray,
+  leafMat,
   assembly,
   box,
   beam,
@@ -3188,9 +3321,44 @@ shape.lineTo(0.15, 0.55);
 shape.bezierCurveTo(0.46, 0.31, 0.33, -0.19, 0, -0.5);
 const petalsMesh = new T.InstancedMesh(
   new T.ShapeGeometry(shape, 5),
-  new T.MeshBasicMaterial({ side: T.DoubleSide }),
+  new T.MeshBasicMaterial({
+    side: T.DoubleSide,
+    transparent: true,
+    depthWrite: false,
+  }),
   840,
 );
+const nano = { value: 0 };
+petalsMesh.material.onBeforeCompile = (shader) => {
+  shader.uniforms.nano = nano;
+  const head =
+    "varying float seedID; varying vec2 petalPos; uniform float nano;\n";
+  shader.vertexShader =
+    head +
+    shader.vertexShader.replace(
+      "#include <begin_vertex>",
+      `
+ #include <begin_vertex>
+ seedID=fract(float(gl_InstanceID)*.618034);
+ petalPos=position.xy;
+ transformed.z=.32*position.x*position.x+.12*position.y*position.y;
+ `,
+    );
+  shader.fragmentShader =
+    head +
+    shader.fragmentShader.replace(
+      "#include <color_fragment>",
+      `
+ #include <color_fragment>
+ float robot=smoothstep(seedID*.62,seedID*.62+.38,nano);
+ float circuit=1.-smoothstep(.024,.044,abs(abs(petalPos.x)-.174*step(.04,petalPos.y)));
+ float dotLight=1.-smoothstep(.067,.12,length(petalPos-vec2(0.,-.156)));
+ vec3 tint=mix(vec3(.48,.93,1.),vec3(1.,.32,.49),step(.3,seedID));
+ diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.207,.147,.24),tint*1.57,clamp(dotLight+circuit,0.,1.)),robot*.91);
+ diffuseColor.a*=(.46+.53*fract(seedID*13.79))*smoothstep(seedID*.38,seedID*.38+.12,.326+nano*.24);
+ `,
+    );
+};
 petalsMesh.frustumCulled = false;
 scene.add(petalsMesh);
 for (let i = 0; i < 840; i++) {
@@ -3203,7 +3371,7 @@ for (let i = 0; i < 840; i++) {
   ]);
   petalsMesh.setColorAt(
     i,
-    new T.Color(pick([0xff7197, 0xffccd8, 0xff96b7, 0xffdddd, 0x92eaff])),
+    new T.Color(pick([0xff7197, 0xffccd8, 0xff96b7, 0xffdddd, 0xffbecf])),
   );
 }
 let distance = 0,
@@ -3322,6 +3490,8 @@ const room = interiors({
   spray,
 });
 const residence = homesBuilder({
+  cedar,
+  lime,
   room,
   box,
   part,
@@ -3345,13 +3515,11 @@ const residence = homesBuilder({
   glow,
 });
 const route = createRoute(length, blocks);
-const districtAt = (d) =>
-  districts[
-    [39, 94, 213, 287, 358, 412, 465, 511, 597].filter((m) => d >= m).length
-  ];
+const districtAt = (d) => districts[districtIndex(d)];
 stream(distance);
 route.update(distance, districtAt(distance), yaw, pitch, lateral);
-window.yozakura = route.api;
+window.eternalBloom = route.api;
+window.yozakura = route.api; // Retain the v1 read-only integration.
 let previous = 0;
 function tick(ms) {
   const dt = Math.min(0.16, (ms - previous) * 0.001);
@@ -3407,10 +3575,14 @@ function tick(ms) {
   stream(distance);
   for (const [n, group] of blocks) {
     const gap = Math.abs(distance - (n + 0.5) * chunk + 2) - chunk * 0.5;
-    const fine = gap < 72;
-    if (group.userData.near !== fine) {
-      group.userData.near = fine;
-      for (const o of group.userData.fine) o.visible = fine;
+    const level = gap < 27 ? 0 : gap < 68 ? 1 : 2;
+    if (group.userData.level !== level) {
+      group.userData.level = level;
+      for (const o of group.userData.lod) {
+        if (o.userData.levels) o.count = o.userData.levels[level];
+        o.visible =
+          !(level === 2 && (o.userData.fitting || o.isSprite)) && o.count !== 0;
+      }
     }
   }
   cam.position.set(
@@ -3462,14 +3634,24 @@ function tick(ms) {
       p.power *
       (1 - T.MathUtils.smoothstep(Math.abs(p.z + distance + 3), 10, 23));
   });
+  nano.value = T.MathUtils.smoothstep(distance, 174, 572);
   petals.forEach(([x, y, z, a, r], i) => {
     const depth = ((z + 2600 - distance) % 65) - 12;
+    const guided = nano.value;
+    const wind =
+      sin(t * (0.43 + 0.08 * a) + a) * 1.47 + 0.32 * sin(t * 1.89 + z);
+    const h = (y + 12 - ((t * (0.54 + 0.115 * a)) % 12)) % 12;
+    const orbit = 3.68 + 2.85 * sin(t * 0.38 + z) + 0.32 * sin(t * 1.32 + x);
     tmp.position.set(
-      x + lateral + sin(t * 0.74 + a) * 1.55,
-      (y + 12 - ((t * (0.58 + 0.12 * a)) % 12)) % 12,
-      -distance - depth,
+      x + lateral + wind * (1 - guided * 0.74) + guided * 0.49 * cos(z + t),
+      i % 3 === 1 ? h : h + (orbit - h) * guided,
+      -distance - depth + 0.5 * guided * sin(t + z),
     );
-    tmp.rotation.set(t + a, sin(t * 0.8 + a), a + 0.44 * t);
+    tmp.rotation.set(
+      t * (0.55 + 0.13 * a) + a,
+      sin(t * 0.8 + a) + guided * t * 0.4,
+      a + 0.44 * t,
+    );
     tmp.scale.setScalar(
       distance > 570 &&
         Math.hypot(tmp.position.x, tmp.position.z + CABIN) < 5.5 &&

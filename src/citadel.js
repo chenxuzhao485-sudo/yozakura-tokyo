@@ -17,6 +17,8 @@ export function makeCitadel({
   ball,
   shade,
   paving,
+  spray,
+  leafMat,
   tree,
   barrier,
   lamp,
@@ -93,6 +95,33 @@ export function makeCitadel({
               );
           }
         } else {
+          if (Math.min(j, n - j) < 9) {
+            for (let k = 0; k < 38; k++) {
+              const along = (k / 38 - 0.5) * 8.3;
+              const rad = radius + 2.18 + 0.411 * Math.sin(j + k * 4.94);
+              const h =
+                1.5 +
+                0.47 * Math.cos(j * 22.2 + k * 0.34) +
+                0.22 * Math.cos(k * 11.83);
+              const u = x * rad + z * along,
+                v = z * rad - moat.centre - x * along;
+              for (let b = 0; b < 3; b++)
+                part(
+                  spray,
+                  u,
+                  0.94 + h * b * 0.27,
+                  v,
+                  1.56,
+                  1.54,
+                  1,
+                  b ? 0x577452 : 0x2c4839,
+                  leafMat,
+                  [0.31 + b * 0.46, k * 1.89 + 1.7 * b, 0.26 * Math.sin(j + k)],
+                );
+              if (k % 3 === 0)
+                part(ball, u, 1.08, v, 0.937, 0.857, 1.014, 0x293c36);
+            }
+          }
           strip(0.76, 0.68, 1, 1.369, 1.598, 0x514945);
           strip(0.617, 1.403, 1, 0.158, 1.931, 0x323342);
           for (let k = 0; k < 5; k++)
@@ -100,15 +129,8 @@ export function makeCitadel({
           strip(0.487, 1.796, 0.073, 1.11, 0.396, 0x382b30);
           strip(0.487, 2.208, 0.126, 0.267, 0.628, 0x423733);
           strip(0.487, 1.811, 0.059, 0.541, 0.492, 0xffd78a, lit);
-          for (let k = 0; k < 5; k++)
-            strip(
-              3.15 + k * 0.654,
-              1.22 + 0.248 * k,
-              1,
-              1.796,
-              1.05,
-              k % 2 === 0 ? 0x20352e : 0x2d3935,
-            );
+          if (Math.min(j, n - j) >= 9)
+            strip(2.31, 1.14, 1, 0.99, 0.76, 0x243630);
         }
       }
     }

@@ -26,7 +26,14 @@ async function build() {
       },
     ],
   });
-  const html = await fs.readFile("src/page.html", "utf8");
+  const icon = await sharp("src/eternal-bloom.png")
+    .resize(180, 180)
+    .png()
+    .toBuffer();
+  const html = (await fs.readFile("src/page.html", "utf8")).replaceAll(
+    "BLOOM_ICON",
+    "data:image/png;base64," + icon.toString("base64"),
+  );
   await fs.writeFile(
     preview ? "work/preview.html" : "index.html",
     html.replace("/*GAME*/", () => bundle.outputFiles[0].text),

@@ -1,4 +1,7 @@
 import * as T from "three";
+const smooth = new T.SphereGeometry(0.5, 18, 12),
+  cone = new T.ConeGeometry(0.5, 1, 12),
+  hood = new T.CylinderGeometry(0.11, 0.54, 1, 4);
 // Coordinates are distance into the shrine from the road centre, height and transverse offset.
 export function makeShrine(
   {
@@ -46,8 +49,7 @@ export function makeShrine(
   const stone = 0x918881,
     tile = 0x5b5553,
     cream = 0xffdd9c;
-  const smooth = new T.SphereGeometry(0.5, 18, 12);
-  const cone = new T.ConeGeometry(0.5, 1, 12);
+
   const y = 1.51,
     deck = 2.23;
   // All traversable floors have matching heights in shrineHeight.
@@ -80,6 +82,10 @@ export function makeShrine(
     for (let a of [-1, 1])
       for (let b of [-1, 1])
         B(u + a * 0.2, h + 1.48, v + b * 0.2, 0.046, 0.59, 0.046, black);
+    for (let j = 0; j < 3; j++) {
+      C(u, h + 0.23 + j * 0.409, v, 0.344, 0.062, stone);
+      B(u, h + 1.33 + j * 0.15, v, 0.448, 0.02, 0.448, tile);
+    }
     B(u, h + 1.79, v, 0.67, 0.089, 0.67, black);
     part(hood, ...p(u, h + 1.961, v), 1.03, 0.336, 1.03, ridge, solid, [
       0,
@@ -184,6 +190,13 @@ export function makeShrine(
         foxStone,
       );
     }
+    for (let k = -1; k <= 1; k++) {
+      O(u - 0.23, 1.109, v + a * 0.121 + k * 0.037, 0.141, 0.055, 0.046, stone);
+      O(u - 0.23, 1.109, v - a * 0.121 + k * 0.037, 0.141, 0.055, 0.046, stone);
+    }
+    for (let j = 0; j < 4; j++)
+      B(u - 0.244, 1.84 - j * 0.074, v, 0.042, 0.08, 0.34 - j * 0.038, red);
+    O(u - 0.278, 1.714, v, 0.071, 0.103, 0.094, brass, 0, polished);
     // A brush-shaped tail curls up clear of the haunch.
     sculpt(
       [
@@ -258,7 +271,7 @@ export function makeShrine(
     O(u - 0.312, 1.873, v, 0.052, 0.058, 0.054, brass);
     obstacle(u, v, 1.15, 1.12);
   }
-  const hood = new T.CylinderGeometry(0.11, 0.54, 1, 4);
+
   for (let a of [-1, 1]) {
     fox(5.19, a * 2.84);
     rail([5.96, 0.06, a * 2.117], [5.96, 4.9, a * 1.974], 0.426, lacquer);
@@ -328,6 +341,38 @@ export function makeShrine(
   rail([13.98, y, -4.039], [13.98, 2.828, -4.039], 0.143, 0x8e8d4c);
   rail([13.98, 2.753, -4.08], [13.98, 2.651, -3.45], 0.084, rope);
   rail([13.98, 2.617, -3.45], [13.98, 2.173, -3.45], 0.011, 0x8fb0d9, lit);
+  // Hishaku rest, cedar pavilion and a stone curb at the purification basin.
+  for (let a of [-1, 1]) {
+    for (let b of [-1, 1]) {
+      const X = 13.9 + a * 1.09,
+        V = -3.48 + b * 0.685;
+      B(X, 2.64, V, 0.127, 2.26, 0.125, wood);
+      B(X, 1.668, V, 0.225, 0.309, 0.219, stone);
+      obstacle(X, V, 0.14, 0.14);
+      bar([X, 3.26, V], [X - a * 0.42, 3.704, V], 0.083, wood);
+    }
+    B(13.9, 3.75, -3.48 + a * 0.69, 2.78, 0.132, 0.149, wood);
+    B(13.9, 3.979, -3.48 + a * 0.52, 2.89, 0.135, 1.148, ridge, solid, [
+      a * 0.35,
+      0,
+      0,
+    ]);
+    for (let k = -7; k <= 7; k++)
+      rail(
+        [13.9 + k * 0.19, 4.216, -3.48],
+        [13.9 + k * 0.19, 3.834, -3.48 + a * 1.052],
+        0.067,
+        tile,
+      );
+    rail(
+      [13.9 + a * 0.48, 2.337, -3.863],
+      [13.9 + a * 0.48, 2.308, -2.788],
+      0.024,
+      rope,
+    );
+    C(13.9 + a * 0.48, 2.36, -3.76, 0.169, 0.114, rope);
+    C(13.9 + a * 0.48, 2.418, -3.76, 0.145, 0.008, wood);
+  }
   obstacle(13.9, -3.48, 1.84, 1.06);
   for (let a of [-1, 1])
     B(13.9 + a * 1.1, 2.52, 3.73, 0.124, 2.12, 0.143, wood);
@@ -347,6 +392,23 @@ export function makeShrine(
         0,
         0.12 * Math.sin(i + j),
       ]);
+      for (let a of [-1, 1])
+        bar(
+          [u, h + 0.126, 3.713],
+          [u + a * 0.104, h + 0.066, 3.713],
+          0.03,
+          rope,
+        );
+      for (let n = -1; n <= 1; n++)
+        B(
+          u + n * 0.041,
+          h - 0.013,
+          3.705,
+          0.009,
+          0.048 + Math.sin(n + i) * 0.022,
+          0.007,
+          wood,
+        );
       C(u, h + 0.112, 3.73, 0.019, 0.127, red);
     }
   }
@@ -426,6 +488,27 @@ export function makeShrine(
     geo.computeVertexNormals();
     part(geo, 0, 0, 0, 1, 1, 1, 0x383746, roofMat);
     geo.userData.unique = true;
+    // Lay the tile rolls on the curved roof rather than approximating a flat slope.
+    const N = front ? 26 : 48;
+    for (let j = 0; j <= N; j++) {
+      const t = (j * 2) / N - 1;
+      const atR = (r) => (front ? at(t, r) : at(r, t));
+      for (let k = 0; k < 12; k++)
+        tube(atR(k / 6 - 1), atR((k + 1) / 6 - 1), 0.082, j % 2 ? ridge : tile);
+      for (let a of [-1, 1]) {
+        const q = atR(a);
+        part(
+          cyl,
+          ...q,
+          0.13,
+          0.129,
+          0.13,
+          brass,
+          polished,
+          front ? [Math.PI / 2, 0, 0] : [0, 0, Math.PI / 2],
+        );
+      }
+    }
     for (let edge of [-1, 1]) {
       for (let j = 0; j < nz; j++) {
         const v = (j / nz) * 2 - 1,
@@ -458,6 +541,28 @@ export function makeShrine(
   for (let v of [-2.71, 2.71]) {
     C(17.91, 3.99, v, 0.286, 4.993, red);
     B(17.91, 6.22, v, 0.721, 0.238, 0.724, lacquer);
+    for (let k = 0; k < 3; k++) {
+      B(
+        17.91,
+        5.71 + k * 0.18,
+        v,
+        0.44 + 0.23 * k,
+        0.131,
+        0.54 + 0.36 * k,
+        k === 1 ? cream : red,
+      );
+      for (let a of [-1, 1])
+        B(
+          17.765,
+          5.74 + k * 0.18,
+          v + a * (0.221 + 0.154 * k),
+          0.31,
+          0.211,
+          0.181,
+          brass,
+        );
+    }
+    C(17.91, 1.66, v, 0.473, 0.28, stone);
     obstacle(17.91, v, 0.37, 0.37);
   }
   B(17.91, 6.025, 0, 0.381, 0.245, 6.81, red);

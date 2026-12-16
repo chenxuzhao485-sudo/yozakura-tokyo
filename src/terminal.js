@@ -180,6 +180,34 @@ export function terminal({
     for (let k = 0; k < 10; k++)
       box(0, 0.141, front + 0.12 * k, 3.6, 0.009, 0.043, navy);
     for (let s of [-1, 1]) {
+      // Bearing housings and gold slip joints.
+      for (let k = 0; k < 5; k++) {
+        const f = 0.09 + k * 0.188;
+        box(
+          s * (6.23 + 2.58 * f),
+          6.73 * f,
+          front + 0.25 + 0.32 * f,
+          1.32,
+          0.173,
+          1.36,
+          k % 2 ? navy : copper,
+          polished,
+          [0, 0, -s * 0.366],
+        );
+      }
+      box(s * 8.76, 6.48, front + 0.57, 1.97, 0.47, 1.92, steel, polished);
+      box(s * 6.28, 0.32, front + 0.25, 1.77, 0.615, 1.69, steel, polished);
+      for (let k = -2; k <= 2; k++)
+        box(
+          s * 6.28 + k * 0.292,
+          0.35,
+          front + 1.12,
+          0.053,
+          0.356,
+          0.044,
+          copper,
+          polished,
+        );
       // Two buttresses cradle the circular transfer deck.
       beam(
         [s * 6.23, 0, front + 0.25],

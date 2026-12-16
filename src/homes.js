@@ -33,6 +33,8 @@ const homes = {
   L32: [4, -1, 8.85, 8.21, 2, 0, 1],
 };
 export function homesBuilder({
+  cedar,
+  lime,
   room,
   box,
   part,
@@ -66,6 +68,26 @@ export function homesBuilder({
   cut.lineTo(0, 1);
   cut.closePath();
   const triangle = new T.ShapeGeometry(cut);
+  // Hipped roofs share a unit mesh. The ridge runs along local Z.
+  const hip = new T.BufferGeometry();
+  const corners = [
+    [-0.5, 0, -0.5],
+    [0.5, 0, -0.5],
+    [0.5, 0, 0.5],
+    [-0.5, 0, 0.5],
+    [0, 1, -0.23],
+    [0, 1, 0.23],
+  ];
+  hip.setAttribute(
+    "position",
+    new T.Float32BufferAttribute(
+      [0, 4, 1, 1, 4, 5, 1, 5, 2, 2, 5, 3, 3, 5, 4, 3, 4, 0].flatMap(
+        (i) => corners[i],
+      ),
+      3,
+    ),
+  );
+  hip.computeVertexNormals();
   const blade = new T.PlaneGeometry(0.078, 0.33, 1, 6);
   const swaying = new T.MeshLambertMaterial({ side: T.DoubleSide });
   swaying.onBeforeCompile = (shader) => {
@@ -91,7 +113,15 @@ export function homesBuilder({
       edge = 4.65;
     const p = (u, h, v) => [s * u, h, z + s * v];
     const B = (u, h, v, dx, dy, dz, c, m = solid, r) =>
-      box(...p(u, h, v), dx, dy, dz, c, m, r);
+      box(
+        ...p(u, h, v),
+        dx,
+        dy,
+        dz,
+        c,
+        m !== solid ? m : c === wood ? cedar : c === wall ? lime : m,
+        r,
+      );
     const C = (u, h, v, r, dy, c, m = solid) =>
       part(roundBase, ...p(u, h, v), r, dy, r, c, m);
     const rail = (a, b, width, c) => tube(p(...a), p(...b), width, c);
@@ -103,6 +133,43 @@ export function homesBuilder({
     const layer = style === 2 || style === 4;
     const seed = Math.abs(i * 3 + (s + 1) * 2);
     function roofline(start, mid, H, depth, W, rise, across, flat = false) {
+      if (W > 4 && (style === 0 || style === 5)) {
+        const u = start + depth / 2,
+          D = depth + (style === 0 ? 1.16 : 0.82),
+          span = W + 0.88;
+        B(u, H - 0.054, mid, D, 0.196, span, wood);
+        part(hip, ...p(u, H, mid), D, rise, span, roof);
+        rail(
+          [u, H + rise, mid - span * 0.23],
+          [u, H + rise, mid + span * 0.23],
+          0.19,
+          roof,
+        );
+        for (let a of [-1, 1]) {
+          rail(
+            [u - D * 0.5, H, mid + a * span * 0.5],
+            [u + D * 0.5, H, mid + a * span * 0.5],
+            0.16,
+            roof,
+          );
+          for (let j = -9; j <= 9; j++) {
+            const f = j / 9;
+            rail(
+              [u + a * D * 0.5, H, mid + f * span * 0.5],
+              [u, H + rise, mid + f * span * 0.23],
+              j % 9 ? 0.058 : 0.128,
+              roof,
+            );
+            rail(
+              [u + f * D * 0.5, H, mid + a * span * 0.5],
+              [u, H + rise, mid + a * span * 0.23],
+              0.048,
+              roof,
+            );
+          }
+        }
+        return;
+      }
       const run = (across ? W : depth) / 2 + 0.39;
       const theta = flat ? 0.069 : Math.atan(rise / run);
       const peak = flat ? run * 0.069 : rise;
@@ -214,7 +281,9 @@ export function homesBuilder({
     // Each storey is a shell. There is no solid cube behind the windows.
     function floor(start, y, mid, W, depth, upper = false) {
       const H = upper ? 2.52 : 2.82;
-      const opening = upper ? W * (style === 3 ? 0.54 : 0.72) : W - 3.373;
+      const opening = upper
+        ? W * [0.67, 0.78, 0.58, 0.54, 0.71, 0.64][style]
+        : W - 3.373 - (garden === 1 ? 0.32 : 0);
       const off = upper ? mid : mid - door * 1.174;
       const left = mid - W / 2,
         right = mid + W / 2;
@@ -312,7 +381,110 @@ export function homesBuilder({
         solid,
         [0, 0, s * 0.105],
       );
+      if (!upper && (style === 0 || style === 2 || style === 5)) {
+        // Raised engawa, deep rain eaves, pocket screens at one end.
+        const reach = style === 2 ? 1.14 : 0.82;
+        for (let k = 0; k < 6; k++)
+          B(
+            start - (reach * (k + 0.5)) / 6,
+            y + 0.178,
+            off,
+            reach / 6 - 0.012,
+            0.091,
+            opening + 0.26,
+            wood,
+          );
+        for (let a of [-1, 1]) {
+          B(
+            start - reach + 0.1,
+            y + 1.32,
+            off + a * opening * 0.5,
+            0.092,
+            2.59,
+            0.091,
+            wood,
+          );
+          B(
+            start - reach + 0.1,
+            y + 0.036,
+            off + a * opening * 0.5,
+            0.203,
+            0.21,
+            0.204,
+            0x79736d,
+          );
+        }
+        B(
+          start - reach * 0.55,
+          y + 2.55,
+          off,
+          reach * 1.32,
+          0.135,
+          opening + 0.51,
+          roof,
+          solid,
+          [0, 0, s * 0.127],
+        );
+        for (let j = 0; j < 8; j++)
+          B(
+            start - reach,
+            y + 1.36,
+            off - door * (opening * 0.5 - 0.091 * j),
+            0.065,
+            2.26,
+            0.04,
+            wood,
+          );
+      }
+      if (upper && (style === 0 || style === 2 || style === 5)) {
+        // Projected lattice bay.
+        for (let h of [0.57, 2.32])
+          B(start - 0.236, y + h, off, 0.61, 0.118, opening + 0.24, wood);
+        for (let k = -6; k <= 6; k++)
+          B(
+            start - 0.49,
+            y + 1.42,
+            off + (k * opening) / 12,
+            0.08,
+            1.83,
+            k % 3 ? 0.026 : 0.073,
+            wood,
+          );
+        B(start - 0.49, y + 1.16, off, 0.09, 0.069, opening, wood);
+      }
       if (upper && (style === 1 || style === 3 || style === 4)) {
+        if (style === 1 || garden === 3) {
+          rail(
+            [start - 0.69, y + 1.98, off - 1.4],
+            [start - 0.69, y + 1.98, off + 1.4],
+            0.036,
+            0x999794,
+          );
+          for (let a of [-1, 1])
+            B(start - 0.69, y + 1.59, off + 1.4 * a, 0.048, 0.84, 0.053, dark);
+          for (let j = 0; j < 4; j++) {
+            const v = off - 0.87 + j * 0.561;
+            B(
+              start - 0.695,
+              y + 1.58,
+              v,
+              0.045,
+              0.803,
+              0.484,
+              [0x8885a3, 0xc1c4ba, 0xb3a399, 0x7487a0][(seed + j) % 4],
+            );
+            for (let a of [-1, 1])
+              B(
+                start - 0.708,
+                y + 1.968,
+                v + 0.187 * a,
+                0.069,
+                0.093,
+                0.027,
+                wood,
+              );
+          }
+        }
         B(start - 0.394, y + 0.123, off, 0.91, 0.174, opening + 0.46, roof);
         for (let j = 0; j < 25; j++)
           B(
@@ -391,6 +563,16 @@ export function homesBuilder({
       const v = a * (half - 0.178);
       C(x - 0.178, 1.542, v, 0.091, 2.997, 0x4d4852);
       for (let h of [0.38, 1.6, 2.65]) C(x - 0.178, h, v, 0.125, 0.061, dark);
+    }
+    if (style === 3 || style === 5) {
+      // Slatted canopy over the entry walk, with a side privacy wall.
+      const reach = x - edge - 0.32,
+        mid = x - reach * 0.5;
+      for (let j = 0; j < 11; j++)
+        B(mid, 2.52, gate + (j - 5) * 0.186, reach, 0.094, 0.115, wood);
+      for (let a of [-1, 1])
+        B(x - reach, 1.29, gate + a * 0.876, 0.094, 2.58, 0.086, dark);
+      B(mid, 0.497, gate + door * 0.89, reach, 0.957, 0.098, wall);
     }
     // Yard wall, alternating cedar slats, steel pickets and plaster with tile coping.
     const length = x - edge + 0.74;

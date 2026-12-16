@@ -404,6 +404,14 @@ export function railway({
         lamp(x + 2.29, 3.56, Z(4.7), 0xffd68c, 1.631, 5.183);
       }
     }
+    for (let j = 0; j < 7; j++) {
+      let x = 6.983 + j * 4.58;
+      for (let a of both) {
+        for (let k of both)
+          C(x + k * 0.067, 3.432, 5.06 + a * 1.76, 0.036, 0.343, brass);
+        B(x, 3.57, 5.06 + a * 1.76, 0.316, 0.085, 0.389, wood);
+      }
+    }
     // Station name and clock face the street. Train-facing sign and route map inside.
     B(5.315, 3.06, entry, 0.118, 0.775, 2.746, iron);
     for (let v of [-0.979, 0.979])
@@ -469,10 +477,24 @@ export function railway({
         0,
       ]);
     }
-    B(18.89, 2.23, 9.5, 11.2, 3.031, 3.11, wood);
+    B(18.89,2.23,10.99,11.2,3.031,.14,wood)
+    B(18.89,.78,9.5,11.2,.146,3.09,wood)
+    for(let a of both)B(18.89+a*5.533,2.23,9.495,.14,3.04,3.09,wood)
+    for(let j=-2;j<=2;j++){
+      const x=18.89+j*1.832
+      B(x,1.216,10.24,1.69,.166,.697,wood)
+      for(let a of both) B(x+.619*a,1.029,10.23,.096,.49,.612,iron)
+      for(let k=0;k<4;k++) B(x,1.377+k*.112,10.55,1.69,.084,.076,wood)
+      C(x,3.309,9.18,.034,.718,iron)
+      C(x,2.97,9.18,.49,.113,cream,lit)
+      B(x,1.284,7.915,1.728,1.036,.148,wood)
+      for(let k=-4;k<=4;k++)B(x+.171*k,1.289,7.824,.027,.945,.032,iron)
+      B(x,1.822,7.879,1.843,.098,.371,wood)
+      B(x,2.55,7.863,.052,1.519,.133,wood)
+    }
     part(
       railPanels[2],
-      ...P(18.89, 2.204, 7.93),
+      ...P(18.89, 2.204, 10.904),
       11.132,
       2.841,
       1,
@@ -513,6 +535,30 @@ export function railway({
         B(x, 1.258, v, 0.496, 0.127, 0.531, iron);
         for (let j = 0; j < 6; j++)
           B(x, 0.46 + j * 0.051, v + dir * 0.269, 0.257, 0.016, 0.018, iron);
+        for (let k of both) {
+          part(
+            roundBase,
+            ...P(x + k * 0.241, 1.073, v),
+            0.324,
+            0.081,
+            0.324,
+            iron,
+            polished,
+            [0, 0, pi / 2],
+          );
+          part(
+            roundBase,
+            ...P(x + k * 0.284, 1.073, v),
+            0.128,
+            0.056,
+            0.128,
+            brass,
+            polished,
+            [0, 0, pi / 2],
+          );
+          for (let t of both)
+            B(x + k * 0.147, 0.908, v + t * 0.27, 0.041, 0.042, 0.036, grey);
+        }
         const pole = x + side * 0.338;
         C(pole, 2.326, v, 0.133, 4.65, yellow);
         for (let k = 0; k < 9; k++)

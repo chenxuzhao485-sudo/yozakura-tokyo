@@ -23,11 +23,11 @@ export function depots({
   sign,
   glass,
 }) {
-  return function build(s, z, index) {
+  return function build(s, z, index, front) {
     const variant = lots.get(index * s);
     if (variant === undefined) return;
     const door = [-1.1, 0.98, -0.42][variant] * (index % 2 ? 1 : -1);
-    const x = [6.94, 8.32, 7.53][variant] + 0.21 * (index % 3);
+    const x = front + 2.24;
     const h = [6.29, 7.38, 5.51][variant];
     const p = (u, y, v) => [s * (x + u), y, z + s * v];
     const B = (u, y, v, w, H, d, c, mat = solid, r) =>
@@ -223,6 +223,6 @@ export function depots({
     shade(s * (x - 1.16), z, 4.18, 10.37, 0.054);
     lamp(...p(-1.15, 3.8, door), 0xffcf97, 3.2, 23);
     lamp(...p(5.82, 3.97, 0), 0xabddff, 3.17, 29);
-    return { front: x - 2.24, kind: "warehouse" };
+    return h + 1.43;
   };
 }

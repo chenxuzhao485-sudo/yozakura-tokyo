@@ -1,5 +1,5 @@
 {
-  "name": "yozakura-tokyo",
+  "name": "eternal-bloom",
   "private": true,
   "scripts": {
     "build": "node build.cjs"
