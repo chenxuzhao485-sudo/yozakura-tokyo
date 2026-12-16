@@ -53,4 +53,19 @@ unsubscribe()
 
 夕凪站已改为横向站台。旧版 `R022` 至 `R026` 不再是站台分段，旧版 `tower` 已按机构用途细分。未来接入剧情时，角色持有的密钥应由游戏状态提供。现版开局默认携带哥哥的有效令牌，读取与通行逻辑见 `src/access.mjs`。
 
-运行 `node --test tests/route.test.mjs tests/walk.test.mjs tests/access.test.mjs tests/parcels.test.mjs` 检查地点查询、重新载入、订阅和退订，以及移动、碰撞、道口联动和密钥门。
+## V2.1 交互点
+
+坐标来自 [interaction_points.json](src/interaction_points.json)，构建时嵌入离线网页。世界坐标单位为米，X 向右，Y 向上，Z 为负里程，旋转为弧度。rotation 表示建议观察朝向。position 为设施目标，非玩家站位。visibility 表示设施是否对玩家显露，enabled 决定默认查询是否包含该点。storyFlag 暂为 null，独立剧情系统负责解锁状态。开发说明不进入游戏界面。
+
+```js
+const { interactions } = window.eternalBloom
+const shelf = interactions.get("R009-shelf")
+const shrine = interactions.forLocation("L005")
+const candidates = interactions.within({x: -13.9, y: 3.14, z: -49.5}, {
+  includeDisabled: true, includeHidden: false
+})
+```
+
+查询仅筛选空间距离，未来交互执行前还应检测视线、权限与剧情条件。无触发副作用。
+
+运行 `node --test tests/spaces.test.mjs tests/route.test.mjs tests/walk.test.mjs tests/access.test.mjs tests/parcels.test.mjs` 检查地点查询、重新载入、订阅和退订，以及移动、碰撞、道口联动和密钥门。
